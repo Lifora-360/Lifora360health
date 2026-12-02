@@ -1,6 +1,10 @@
 /* Lifora opening: a night valley of glowing flowers that blooms as you fly through it,
    parts around the cursor, and turns to dawn as you scroll. Original work, built on three.js. */
 import * as THREE from "./vendor/three.module.min.js";
+import { EffectComposer } from "./vendor/postprocessing/EffectComposer.js";
+import { RenderPass } from "./vendor/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "./vendor/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "./vendor/postprocessing/OutputPass.js";
 
 const opening = document.querySelector(".opening");
 const stage = opening && opening.querySelector(".stage");
@@ -33,7 +37,7 @@ function start() {
 
   /* ---------- the field ---------- */
   const DEPTH = 96, WIDTH = 30;
-  const nFlowers = small ? 5200 : 11000, nLeaves = small ? 3200 : 7000, nDust = small ? 260 : 520;
+  const nFlowers = small ? 9000 : 22000, nLeaves = small ? 4500 : 10000, nDust = small ? 400 : 900;
   const N = nFlowers + nLeaves + nDust;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), size = new Float32Array(N), seed = new Float32Array(N), kind = new Float32Array(N);
   let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
@@ -46,7 +50,7 @@ function start() {
     pos[i * 3] = x; pos[i * 3 + 1] = k === 2 ? rnd() * 3.5 : 0; pos[i * 3 + 2] = rnd() * DEPTH;
     const c = k === 0 ? petals[(rnd() * petals.length) | 0] : k === 1 ? leaves[(rnd() * leaves.length) | 0] : [1, 0.92, 0.75];
     col.set(c, i * 3);
-    size[i] = k === 0 ? 0.13 + rnd() * 0.17 : k === 1 ? 0.2 + rnd() * 0.22 : 0.025 + rnd() * 0.03;
+    size[i] = k === 0 ? 0.07 + rnd() * 0.09 : k === 1 ? 0.14 + rnd() * 0.16 : 0.02 + rnd() * 0.025;
     seed[i] = rnd(); kind[i] = k;
   }
   const geo = new THREE.BufferGeometry();
@@ -60,30 +64,31 @@ function start() {
   const uniforms = {
     uTime: { value: 0 }, uTravel: { value: 0 }, uDepth: { value: DEPTH },
     uMouse: { value: new THREE.Vector2(9, 9) }, uMouseOn: { value: 0 }, uAspect: { value: 1 },
-    uPixel: { value: 600 }, uGrow: { value: 0 }, uDisperse: { value: 0 }, uFade: { value: 1 }
+    uPixel: { value: 600 }, uCamX: { value: 0 }, uGrow: { value: 0 }, uDisperse: { value: 0 }, uFade: { value: 1 }
   };
 
   const mat = new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
     vertexShader: `
-      uniform float uTime, uTravel, uDepth, uMouseOn, uAspect, uPixel, uGrow, uDisperse;
+      uniform float uTime, uTravel, uDepth, uMouseOn, uAspect, uPixel, uGrow, uDisperse, uCamX;
       uniform vec2 uMouse;
       attribute vec3 aColor; attribute float aSize, aSeed, aKind;
       varying vec3 vColor; varying float vAlpha, vGlow, vSeed, vKind;
       const float TAU = 6.2831853;
+      float path(float s) { float q = s / uDepth * TAU; return 5.0 * sin(q * 2.0) + 2.0 * sin(q * 3.0 + 1.0); }
       float ground(float x, float zb) {
         float zp = zb / uDepth * TAU;
-        return -1.05 + 0.0016 * x * x * abs(x) * 0.6
+        return -1.05 + 0.006 * x * x
              + 0.28 * sin(zp * 3.0 + x * 0.21) + 0.18 * sin(zp * 5.0 - x * 0.37) + 0.12 * sin(x * 0.6 + zp * 2.0);
       }
       void main() {
         float zb = position.z;
         float z = mod(zb + uTravel, uDepth) - uDepth + 5.0;
-        float x = position.x + sin(uTime * 0.7 + aSeed * TAU) * 0.06;
+        float x = position.x + path(zb) - uCamX + sin(uTime * 0.7 + aSeed * TAU) * 0.04;
         float y = ground(position.x, mod(zb, uDepth));
         if (aKind < 0.5) y += 0.12 + aSeed * 0.42;
         else if (aKind < 1.5) y += 0.04 + aSeed * 0.12;
-        else { y = -0.6 + mod(position.y + uTime * (0.06 + aSeed * 0.08), 3.6); x += sin(uTime * 0.3 + aSeed * 20.0) * 0.4; }
+        else { y = -0.6 + mod(position.y + uTime * (0.06 + aSeed * 0.08), 3.6); x = position.x * 0.5 + path(zb) - uCamX + sin(uTime * 0.3 + aSeed * 20.0) * 0.4; }
         vec4 mv = modelViewMatrix * vec4(x, y, z, 1.0);
         float dist = max(0.05, -mv.z);
         float grow;
@@ -123,14 +128,14 @@ function start() {
           float petal = 0.5 + 0.38 * abs(cos(ang * 2.5));
           float body = smoothstep(petal, petal - 0.18, r);
           float core = smoothstep(0.24, 0.08, r);
-          float halo = exp(-r * r * 2.6) * 0.22;
+          float halo = exp(-r * r * 3.2) * 0.14;
           col = mix(vColor, vec3(1.0, 0.86, 0.5), core * 0.85);
           a = body * 0.62 + halo + core * 0.3;
         } else if (vKind < 1.5) {
           float t = vSeed * 6.2831;
           vec2 q = mat2(cos(t), -sin(t), sin(t), cos(t)) * c;
           float e = length(vec2(q.x * 2.4, q.y));
-          a = smoothstep(0.95, 0.6, e) * 0.55;
+          a = smoothstep(0.95, 0.6, e) * 0.32;
           col = vColor;
         } else {
           a = exp(-r * r * 5.0);
@@ -138,15 +143,24 @@ function start() {
         }
         a *= vAlpha * uFade;
         if (a < 0.003) discard;
-        gl_FragColor = vec4(col * a * (1.0 + vGlow * 1.8), 1.0);
+        gl_FragColor = vec4(col * a * (1.0 + vGlow * 0.9), 1.0);
       }`
   });
   scene.add(new THREE.Points(geo, mat));
+
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), small ? 0.6 : 0.7, 0.5, 0.32);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  const TAU = Math.PI * 2;
+  const pathX = (s) => { const q = (s / DEPTH) * TAU; return 5 * Math.sin(q * 2) + 2 * Math.sin(q * 3 + 1); };
 
   /* ---------- size, input, scroll ---------- */
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     renderer.setSize(w, h, false);
+    composer.setPixelRatio(small ? 1 : Math.min(dpr, 1.25)); composer.setSize(w, h);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     uniforms.uAspect.value = w / h;
     uniforms.uPixel.value = (h * dpr * 0.5) / Math.tan((camera.fov * Math.PI) / 360);
@@ -202,10 +216,13 @@ function start() {
     uniforms.uTime.value = t; uniforms.uTravel.value = travel;
     uniforms.uGrow.value = Math.min(1, t / 2.8);
     uniforms.uDisperse.value = disperse * disperse * (3 - 2 * disperse);
-    camera.rotation.y = -mouse.tx * 0.07;
+    const sc = (((DEPTH - 5 - travel) % DEPTH) + DEPTH) % DEPTH;
+    uniforms.uCamX.value = pathX(sc);
+    const slope = (pathX(sc - 2) - pathX(sc + 2)) / 4;
+    camera.rotation.y = -Math.atan(slope) * 0.85 - mouse.tx * 0.07;
     camera.rotation.x = -0.15 + mouse.ty * 0.035;
     camera.position.y = 1.0 + Math.sin(t * 0.35) * 0.06;
-    renderer.render(scene, camera);
+    composer.render();
     requestAnimationFrame(frame);
   }
 
