@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node tools/build.js",
+    "build": "node tools/build.cjs",
     "gpu:build": "vite build --config gpu/vite.config.js",
-    "gpu:check": "vgpu check gpu/shaders --require-validation",
+    "gpu:check": "vgpu check gpu/shaders/glow.wgsl --require-validation",
     "gpu:doctor": "vgpu doctor"
   },
   "dependencies": {

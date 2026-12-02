@@ -16,7 +16,7 @@ Pages: Home, About, How it works, Contact (plus a 404 page).
 | Images | `public/assets/img/` |
 | Cloudflare settings | `wrangler.jsonc` |
 
-After editing anything in `src/`, run `node tools/build.js`. It rewrites `public/*.html`. Commit both.
+After editing anything in `src/`, run `node tools/build.cjs`. It rewrites `public/*.html`. Commit both.
 
 To preview locally: `npx wrangler dev`, or `cd public && python3 -m http.server`.
 

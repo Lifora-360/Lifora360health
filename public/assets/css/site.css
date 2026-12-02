@@ -264,6 +264,7 @@ body { transition: background-color 1.4s ease; }
   transform: rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a))) scale(0.2); opacity: 0; pointer-events: none;
   transition: transform 0.42s cubic-bezier(.2,.9,.3,1.5), opacity 0.2s, background 0.2s, color 0.2s, border-color 0.2s; transition-delay: calc(var(--i) * 0.045s); }
 .dock-links a svg { width: 19px; height: 19px; }
+.dock-links a::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; } /* 46px touch target, same look */
 .dock-wrap.open .dock-links a { transform: rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a))) scale(1); opacity: 1; pointer-events: auto; }
 .dock-links a:hover, .dock-links a:focus-visible { background: var(--teal); color: var(--on-teal); border-color: var(--teal); }
 .dock-links a[aria-current="page"] { border-color: var(--gold); }
