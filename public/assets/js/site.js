@@ -139,33 +139,130 @@ var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "asse
     window.addEventListener("resize", function () { build(); if (reduce) draw(0); });
   }
 
-  /* ---------- problems drift in and gather around one sentence ---------- */
+  /* ---------- constellation: one light in the dark, then another; the problems join into a person ---------- */
+  var cst;
   function initTangle() {
     var box = tangle.querySelector(".tangle-words");
     var list = (box.getAttribute("data-words") || "").split("|");
-    var seed = 5; var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    list.forEach(function (w, i) {
-      var s = document.createElement("span"); s.textContent = w; s.setAttribute("aria-hidden", "true");
-      s.style.fontSize = (1.1 + rnd() * 1.5).toFixed(2) + "rem"; box.appendChild(s);
-      words.push({ el: s, a: (i / list.length) * 6.283 + (rnd() - 0.5) * 0.35, r: 0.82 + rnd() * 0.3, sx: rnd(), sy: rnd(), d: rnd() * 0.2 });
+    var cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true"); box.appendChild(cv);
+    // where each problem lives in the body (x across, y down; the figure is 1 tall)
+    var home = { "Sleep": [0, 0.03], "Migraine": [0.035, 0.055], "Mood": [-0.035, 0.08], "Focus": [0.01, 0.105], "Thyroid": [0, 0.165],
+      "Blood pressure": [-0.06, 0.27], "Cholesterol": [0.07, 0.29], "Acidity": [0, 0.35], "Fatty liver": [0.1, 0.39], "Sugar": [0.03, 0.43],
+      "Gut": [-0.05, 0.46], "Bloating": [-0.1, 0.5], "Food intolerance": [0.07, 0.5], "PMOS": [0, 0.56], "Weight": [0.13, 0.6], "Energy": [-0.3, 0.54] };
+    var J = { head: [0, 0.065], chin: [0, 0.13], neck: [0, 0.165], ls: [-0.21, 0.2], rs: [0.21, 0.2], le: [-0.29, 0.37], re: [0.29, 0.37], lh: [-0.3, 0.54], rh: [0.33, 0.54],
+      chest: [0, 0.28], belly: [0, 0.44], pelvis: [0, 0.56], lp: [-0.12, 0.59], rp: [0.12, 0.59], lk: [-0.13, 0.78], rk: [0.13, 0.78], lf: [-0.15, 0.98], rf: [0.15, 0.98] };
+    var bones = [["chin", "neck"], ["neck", "ls"], ["neck", "rs"], ["ls", "le"], ["le", "lh"], ["rs", "re"], ["re", "rh"], ["neck", "chest"], ["chest", "belly"], ["belly", "pelvis"],
+      ["pelvis", "lp"], ["pelvis", "rp"], ["lp", "lk"], ["lk", "lf"], ["rp", "rk"], ["rk", "rf"], ["ls", "chest"], ["rs", "chest"]];
+    var seed = 11; var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    var stars = list.map(function (w, i) {
+      // scattered across the dark, each a jump away from the last
+      var a = rnd() * 6.283, d = 0.18 + rnd() * 0.25;
+      return { w: w, sx: 0, sy: 0, ang: a, dist: d, h: home[w] || [rnd() - 0.5, rnd()], tw: rnd() * 6.283 };
     });
+    var dust = []; for (var k = 0; k < 140; k++) dust.push([rnd(), rnd(), rnd()]);
+    cst = { cv: cv, g: cv.getContext("2d"), stars: stars, J: J, bones: bones, dust: dust, on: false, t0: performance.now() };
     tangleCopy = [].slice.call(tangle.querySelectorAll("[data-from]"));
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { cst.on = e[0].isIntersecting; if (cst.on) requestAnimationFrame(cstFrame); }).observe(tangle);
     layoutTangle();
   }
   var TW, TH;
-  function layoutTangle() { TW = window.innerWidth; TH = window.innerHeight; renderTangle(); }
+  function layoutTangle() {
+    if (!cst) return;
+    TW = window.innerWidth; TH = window.innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2); cst.dpr = dpr;
+    cst.cv.width = TW * dpr; cst.cv.height = TH * dpr; cst.cv.style.width = TW + "px"; cst.cv.style.height = TH + "px";
+    placeStars();
+    renderTangle();
+  }
+  /* the first light sits low in the middle; each next one is a jump up and across, never on top of another name */
+  function placeStars() {
+    var seed = 29; var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    var mob = TW < 640, x0 = TW * (mob ? 0.14 : 0.18), x1 = TW * (mob ? 0.86 : 0.82), y0 = TH * 0.14, y1 = TH * 0.74;
+    var minD = mob ? 62 : 120, jump = Math.min(TW, TH) * (mob ? 0.3 : 0.26), placed = [];
+    cst.stars.forEach(function (s, i) {
+      var best = null, bestScore = -1e9;
+      if (!i) best = [TW / 2, TH * 0.66];
+      else for (var c = 0; c < 60; c++) {
+        var a = -Math.PI / 2 + (rnd() - 0.5) * 2.6, d = jump * (0.6 + rnd() * 0.6), prev = placed[i - 1];
+        var cx = prev[0] + Math.cos(a) * d * (mob ? 0.8 : 1.3), cy = prev[1] + Math.sin(a) * d * 0.7;
+        if (cy < y0) cy = y1 - rnd() * (y1 - y0) * 0.3;   // past the top: drop back down and climb again
+        if (cx < x0 || cx > x1 || cy > y1) continue;
+        var m = 1e9; placed.forEach(function (q) { var dx = (q[0] - cx) * (mob ? 0.6 : 0.5), dy = q[1] - cy; m = Math.min(m, Math.sqrt(dx * dx + dy * dy)); });
+        var score = Math.min(m, minD * 1.6) - (m < minD ? 1000 : 0) + rnd() * 10;
+        if (score > bestScore) { bestScore = score; best = [cx, cy]; }
+      }
+      if (!best) best = [x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0)];
+      placed.push(best); s.sx = best[0] / TW; s.sy = best[1] / TH;
+    });
+  }
+  function cstFrame() { if (!cst || !cst.on) return; renderTangle(); if (!reduce) requestAnimationFrame(cstFrame); }
   function renderTangle() {
+    if (!cst) return;
     var r = tangle.getBoundingClientRect(), total = r.height - TH;
     var p = reduce ? 1 : clamp(-r.top / Math.max(1, total), 0, 1);
-    var rx = Math.min(TW * 0.4, 560), ry = Math.min(TH * 0.36, 330);
-    words.forEach(function (w) {
-      var k = clamp((p - w.d) / 0.55, 0, 1); k = 1 - Math.pow(1 - k, 3);
-      var sx = (w.sx - 0.5) * TW * 1.6, sy = (w.sy - 0.5) * TH * 1.5;
-      var ex = Math.cos(w.a) * rx * w.r, ey = Math.sin(w.a) * ry * w.r;
-      var x = sx + (ex - sx) * k, y = sy + (ey - sy) * k;
-      w.el.style.transform = "translate(-50%,-50%) translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
-      w.el.style.opacity = (0.25 + 0.6 * k).toFixed(2);
+    var g = cst.g, n = cst.stars.length, t = (performance.now() - cst.t0) / 1000, dpr = cst.dpr;
+    var ease = function (v) { return v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, TW, TH);
+    // the figure: centred, a little above middle so the words below have room
+    var FH = Math.min(TH * 0.6, 560), FX = TW / 2, FY = TH * 0.12;
+    var reveal = clamp(p / 0.62, 0, 1) * n;                // how many lights are on
+    var gather = ease(clamp((p - 0.62) / 0.22, 0, 1));     // scattered -> human
+    var settle = clamp((p - 0.84) / 0.1, 0, 1);
+    var cream = "245,239,226", gold = "226,180,90";
+    // faint dust so the dark has depth
+    cst.dust.forEach(function (d) { g.fillStyle = "rgba(" + cream + "," + (0.05 + 0.08 * d[2] * (0.6 + 0.4 * Math.sin(t * 0.7 + d[0] * 30))).toFixed(3) + ")"; g.fillRect(d[0] * TW, d[1] * TH, 1.2, 1.2); });
+    var pos = cst.stars.map(function (s) {
+      var ax = s.sx * TW, ay = s.sy * TH, bx = FX + s.h[0] * FH, by = FY + s.h[1] * FH;
+      return [ax + (bx - ax) * gather, ay + (by - ay) * gather];
     });
+    // the jumps: a line from each light to the next, drawn as the next one is found
+    g.lineCap = "round";
+    for (var i = 1; i < n; i++) {
+      var f = clamp(reveal - i, 0, 1); if (f <= 0) break;
+      var a = pos[i - 1], b = pos[i], ex = a[0] + (b[0] - a[0]) * f, ey = a[1] + (b[1] - a[1]) * f;
+      g.strokeStyle = "rgba(" + gold + "," + (0.35 * (1 - gather)).toFixed(3) + ")"; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(ex, ey); g.stroke();
+      if (f < 1) { g.fillStyle = "rgba(" + gold + ",0.9)"; g.beginPath(); g.arc(ex, ey, 2.2, 0, 6.283); g.fill(); }  // the spark in flight
+    }
+    // the body's own lines appear as the lights gather
+    if (gather > 0) {
+      g.strokeStyle = "rgba(" + gold + "," + (0.5 * gather).toFixed(3) + ")"; g.lineWidth = 1.2;
+      cst.bones.forEach(function (bn) {
+        var A = cst.J[bn[0]], B = cst.J[bn[1]];
+        g.beginPath(); g.moveTo(FX + A[0] * FH, FY + A[1] * FH); g.lineTo(FX + B[0] * FH, FY + B[1] * FH); g.stroke();
+      });
+      g.beginPath(); g.arc(FX + cst.J.head[0] * FH, FY + cst.J.head[1] * FH, FH * 0.065, 0, 6.283); g.stroke();
+      Object.keys(cst.J).forEach(function (k) {
+        if (k === "chin" || k === "head") return; var P = cst.J[k]; star(FX + P[0] * FH, FY + P[1] * FH, 1.8, 0.6 * gather);
+      });
+      if (settle > 0) {   // a warm glow at the heart once the person is whole
+        var hx = FX, hy = FY + 0.3 * FH, rg = g.createRadialGradient(hx, hy, 0, hx, hy, FH * 0.45);
+        rg.addColorStop(0, "rgba(" + gold + "," + (0.16 * settle).toFixed(3) + ")"); rg.addColorStop(1, "rgba(" + gold + ",0)");
+        g.fillStyle = rg; g.fillRect(hx - FH, hy - FH, FH * 2, FH * 2);
+      }
+    }
+    // the lights and their names
+    g.textAlign = "center"; g.textBaseline = "middle";
+    for (var j = 0; j < n; j++) {
+      var on = clamp(reveal - j + 1, 0, 1); if (on <= 0) break;
+      var newest = j === Math.min(n - 1, Math.floor(reveal)) && gather === 0;
+      var tw = 0.85 + 0.15 * Math.sin(t * 2 + cst.stars[j].tw);
+      star(pos[j][0], pos[j][1], (newest ? 3.4 : 2.4) * (1 - gather * 0.25), on * tw);
+      var la = on * (newest ? 1 : 0.55) * clamp(1 - gather * 3, 0, 1);
+      if (la > 0.01) {
+        g.font = "500 " + (newest ? 26 : 19) + "px 'Cormorant Garamond', Georgia, serif";
+        g.shadowColor = "rgba(" + gold + ",0.6)"; g.shadowBlur = newest ? 18 : 0;
+        g.fillStyle = "rgba(" + cream + "," + la.toFixed(3) + ")";
+        g.fillText(cst.stars[j].w, pos[j][0], pos[j][1] - 22 + (1 - on) * 10);
+        g.shadowBlur = 0;
+      }
+    }
+    function star(x, y, rr, a) {
+      if (a <= 0) return;
+      var rg2 = g.createRadialGradient(x, y, 0, x, y, rr * 6);
+      rg2.addColorStop(0, "rgba(255,244,220," + (0.9 * a).toFixed(3) + ")"); rg2.addColorStop(0.25, "rgba(" + gold + "," + (0.35 * a).toFixed(3) + ")"); rg2.addColorStop(1, "rgba(" + gold + ",0)");
+      g.fillStyle = rg2; g.beginPath(); g.arc(x, y, rr * 6, 0, 6.283); g.fill();
+    }
     tangleCopy.forEach(function (c) { c.style.opacity = p >= parseFloat(c.getAttribute("data-from")) ? 1 : 0; });
   }
 
