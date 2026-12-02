@@ -42,7 +42,7 @@ var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "asse
   function onScroll() {
     var vh = window.innerHeight, y = window.scrollY;
     if (opening) {
-      var p = clamp(y / (vh * 0.55), 0, 1);
+      var p = clamp(y / (vh * (opening.classList.contains("deep") ? 1.2 : 0.55)), 0, 1);
       if (!reduce) { mark.style.opacity = (1 - p * 1.25).toFixed(3); mark.style.transform = "translateY(" + (-p * 70).toFixed(1) + "px) scale(" + (1 - p * 0.12).toFixed(3) + ")"; }
       if (cue) cue.style.opacity = (1 - p * 3).toFixed(2);
       if (dockWrap) { dockWrap.classList.toggle("hidden", p < 0.75); if (p < 0.75) setOpen(false); }

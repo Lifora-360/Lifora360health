@@ -7,6 +7,7 @@ import { RenderPass } from "./vendor/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "./vendor/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "./vendor/postprocessing/OutputPass.js";
 import { ShaderPass } from "./vendor/postprocessing/ShaderPass.js";
+import { playIntro } from "./intro.js";
 
 const opening = document.querySelector(".opening");
 const stage = opening && opening.querySelector(".stage");
@@ -138,10 +139,10 @@ function start() {
   scene.background = skyTex;
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
-  camera.position.set(0, 2.6, 0);
+  camera.position.set(0, 0.45, 0);
   camera.rotation.order = "YXZ";
 
-  const DEPTH = 64, WIDTH = small ? 8 : 15;
+  const DEPTH = 64, WIDTH = small ? 6.5 : 9;
   let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   const C = { violet: [0.5, 0.3, 0.98], yellow: [1.0, 0.78, 0.1], orange: [1.0, 0.38, 0.08], coral: [1.0, 0.48, 0.38], pink: [1.0, 0.38, 0.6], magenta: [0.88, 0.16, 0.5], white: [1.0, 0.92, 0.84], blue: [0.38, 0.45, 1.0] };
   const drifts = [[C.violet, C.yellow], [C.orange, C.coral, C.yellow], [C.pink, C.violet, C.white], [C.yellow, C.orange], [C.magenta, C.pink, C.white], [C.violet, C.blue, C.white], [C.orange, C.pink]];
@@ -149,13 +150,15 @@ function start() {
 
   // bushes: soft mounds either side of a winding dark path
   const bushes = [];
-  const nBush = small ? 240 : 430;
+  const nBush = small ? 520 : 1000;
   for (let b = 0; b < nBush; b++) {
-    let x = (rnd() * 2 - 1) * WIDTH; const gap = small ? 0.55 : 0.9;
-    if (Math.abs(x) < gap) x += Math.sign(x || 1) * (gap + rnd() * 0.5);
-    const z = rnd() * DEPTH, r = 0.7 + rnd() * 1.1, h = 0.35 + rnd() * 0.5 * r;
+    let x = (rnd() * 2 - 1) * WIDTH; const gap = small ? 0.55 : 0.8;
+    const r = 0.55 + rnd() * 0.8;
+    // keep the middle of the path clear: the bush's edge, not its centre, stops at the gap
+    if (Math.abs(x) < gap + r * 0.6) x = Math.sign(x || 1) * (gap + r * 0.6 + rnd() * 0.5);
+    const z = rnd() * DEPTH, h = 0.05 + rnd() * 0.16;
     const di = (((Math.sin(x * 0.21 + z * 0.13) + Math.sin(z * 0.27 - x * 0.09)) * 1.75 + 3.5) | 0) % drifts.length;
-    bushes.push({ x, z, r, h, drift: drifts[di], bloom: rnd() < 0.85 });
+    bushes.push({ x, z, r, h, drift: drifts[di], bloom: rnd() < 0.97 });
   }
   const surface = (bu, frac) => {
     const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * frac;
@@ -187,8 +190,8 @@ function start() {
     attribute vec3 aOffset; attribute vec4 aParams; attribute vec3 aColor; attribute vec2 tone;
     varying vec3 vColor, vWorld, vNormal; varying vec2 vTone; varying float vFog, vGlow, vSeed;
     const float TAU = 6.2831853;
-    float path(float s) { float q = s / uDepth * TAU; return 4.0 * sin(q * 2.0) + 1.6 * sin(q * 3.0 + 1.0); }
-    float ground(float x, float zb) { float zp = zb / uDepth * TAU; return -1.1 + 0.006 * x * x + 0.2 * sin(zp * 3.0 + x * 0.21) + 0.12 * sin(zp * 5.0 - x * 0.37); }
+    float path(float s) { float q = s / uDepth * TAU; return 2.6 * sin(q * 2.0) + 1.0 * sin(q * 3.0 + 1.0); }
+    float ground(float x, float zb) { float zp = zb / uDepth * TAU; return -1.1 + 0.62 * (sqrt(x * x + 0.8) - 0.9) + 0.18 * sin(zp * 3.0 + x * 0.21) + 0.1 * sin(zp * 5.0 - x * 0.37); }
     mat3 orient(float yaw, float tilt) {
       float cy = cos(yaw), sy = sin(yaw), ct = cos(tilt), st = sin(tilt);
       mat3 t = mat3(ct, st, 0.0, -st, ct, 0.0, 0.0, 0.0, 1.0);    // tip along x, up or down
@@ -199,7 +202,8 @@ function start() {
       float scale = aParams.x, seed = aParams.w;
       float grow = smoothstep(seed * 0.6, seed * 0.6 + 0.4, uGrow);
       mat3 R = orient(aParams.y, aParams.z);
-      vec3 lp = R * (position * scale * grow);
+      float shrink = 1.0 - uDisperse * 0.55;
+      vec3 lp = R * (position * scale * grow * shrink);
       // a little breeze, more at the tips
       lp.x += sin(uTime * 0.9 + seed * TAU + aOffset.z) * 0.012 * max(0.0, position.y + length(position.xz)) * scale * 2.0;
       float zb = aOffset.z;
@@ -211,7 +215,11 @@ function start() {
       vec2 ndc = p.xy / p.w;
       vec2 d = ndc - uMouse; d.x *= uAspect;
       vGlow = exp(-dot(d, d) / 0.05) * uMouseOn;
-      vec2 out2 = normalize(ndc + vec2(0.0001)) * (0.25 + seed * 0.6) * uDisperse;
+      // flowers part around the logo as whole plants, so nothing stretches or tears
+      vec3 cw = w - lp;
+      vec4 cp = projectionMatrix * viewMatrix * vec4(cw, 1.0);
+      vec2 cndc = cp.xy / max(cp.w, 0.05);
+      vec2 out2 = normalize(cndc + vec2(0.0001)) * (0.35 + seed * 0.6) * uDisperse;
       ndc += out2 + vec2(0.0, uDisperse * (0.1 + seed * 0.25));
       p.xy = ndc * p.w;
       gl_Position = p;
@@ -243,41 +251,55 @@ function start() {
   const flowerMat = new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag(true), side: THREE.DoubleSide });
   const foliageMat = new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag(false), side: THREE.DoubleSide });
 
-  // dark domes under the leaves so no gap shows through as black
-  const dome = makeDome();
-  batch(dome, nBush, (k, off, par, col) => {
-    const bu = bushes[k]; off.set([bu.x, -0.05, bu.z], k * 3); par.set([1, rnd() * 6.28, 0, rnd()], k * 4);
-    col.set([0.03, 0.075, 0.035], k * 3);
-    // squash the unit dome to the bush: scale x/z by r and y by h via a non-uniform trick (store r; y handled by tilt 0)
-  }, 1);
-  // unit dome must take each bush's own size: rebuild per-bush scale through a second attribute
+  // the valley floor and its slopes: a dark mesh that rides with the camera, so it never shows a seam
   {
-    const m = scene.children[scene.children.length - 1];
-    const sc = new Float32Array(nBush * 3);
-    bushes.forEach((bu, k) => sc.set([bu.r * 0.95, bu.h * 0.92, bu.r * 0.95], k * 3));
-    m.geometry.setAttribute("aStretch", new THREE.InstancedBufferAttribute(sc, 3));
-    m.material = new THREE.ShaderMaterial({
-      uniforms, side: THREE.FrontSide,
-      vertexShader: vert.replace("attribute vec3 aOffset;", "attribute vec3 aOffset; attribute vec3 aStretch;").replace("vec3 lp = R * (position * scale * grow);", "vec3 lp = R * (position * aStretch * grow);"),
-      fragmentShader: frag(false)
+    const tg = new THREE.PlaneGeometry(WIDTH * 2.6, DEPTH - 4, small ? 60 : 90, small ? 90 : 140);
+    tg.rotateX(-Math.PI / 2); tg.translate(0, 0, -(DEPTH - 4) / 2 + 5);
+    const tm = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: `
+        uniform float uTravel, uDepth, uCamX; varying float vFog, vH; varying vec3 vWorld;
+        const float TAU = 6.2831853;
+        float path(float s) { float q = s / uDepth * TAU; return 2.6 * sin(q * 2.0) + 1.0 * sin(q * 3.0 + 1.0); }
+        float ground(float x, float zb) { float zp = zb / uDepth * TAU; return -1.1 + 0.62 * (sqrt(x * x + 0.8) - 0.9) + 0.18 * sin(zp * 3.0 + x * 0.21) + 0.1 * sin(zp * 5.0 - x * 0.37); }
+        void main() {
+          float zb = mod(position.z - 6.0 + uDepth - uTravel, uDepth);
+          float xr = position.x - path(zb) + uCamX;
+          vec3 w = vec3(position.x, ground(xr, zb) - 0.04, position.z);
+          vWorld = w; vH = xr;
+          vec4 mv = viewMatrix * vec4(w, 1.0);
+          vFog = exp(-max(0.0, -mv.z - 3.0) * 0.06);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform vec3 uLamp; uniform float uMouseOn; varying float vFog, vH; varying vec3 vWorld;
+        void main() {
+          float ld = length(uLamp - vWorld);
+          vec3 c = vec3(0.007, 0.018, 0.009) * (0.8 + 0.2 * sin(vWorld.x * 3.1 + vWorld.z * 2.3)) + vec3(0.12, 0.08, 0.04) * uMouseOn / (1.0 + ld * ld * 2.0);
+          c = mix(vec3(0.006, 0.007, 0.005), c, smoothstep(0.2, 0.9, abs(vH)));   // the path itself is bare earth
+          gl_FragColor = vec4(c * vFog, 1.0);
+        }`
     });
+    const terrain = new THREE.Mesh(tg, tm); terrain.frustumCulled = false; scene.add(terrain);
   }
 
   const leaves = makeLeaves();
-  const nLeaves = small ? 30000 : 72000;
+  const nLeaves = small ? 40000 : 90000;
   const perLeaf = Math.ceil(nLeaves / leaves.length);
   leaves.forEach((geo, li) => batch(geo, perLeaf, (k, off, par, col) => {
-    const bu = bushes[(rnd() * nBush) | 0], s = surface(bu, 1.0);
+    let s;
+    if (rnd() < 0.35) s = surface(bushes[(rnd() * nBush) | 0], 1.0);
+    else { const side = rnd() < 0.5 ? -1 : 1; s = { x: side * ((small ? 0.5 : 0.7) + Math.pow(rnd(), 0.8) * WIDTH * 1.2), y: rnd() * 0.05, z: rnd() * DEPTH, a: rnd() * 6.28, d: rnd() }; }
     off.set([s.x, s.y - 0.06, s.z], k * 3);
     // leaves point outwards from the mound and tip up near the crown, down at the edge
     const yaw = -s.a + (rnd() - 0.5) * 1.6, tilt = 0.55 - s.d * 0.9 + (rnd() - 0.5) * 0.5;
-    par.set([0.13 + rnd() * 0.12, yaw, tilt, rnd()], k * 4);
+    par.set([0.11 + rnd() * 0.1, yaw, tilt, rnd()], k * 4);
     const g = greens[(rnd() * greens.length) | 0], v = 0.75 + rnd() * 0.5;
     col.set([g[0] * v, g[1] * v, g[2] * v], k * 3);
   }, 1));
 
-  const flowers = makeFlowers(small);
-  const nFlowers = small ? 10000 : 17000;
+  const flowers = makeFlowers(true);
+  const nFlowers = small ? 18000 : 40000;
   const blooming = bushes.filter((b) => b.bloom);
   // each bush carries one or two kinds of flower in its drift's colours
   const plan = blooming.map((bu) => ({ bu, kinds: [(rnd() * flowers.length) | 0, (rnd() * flowers.length) | 0] }));
@@ -291,14 +313,16 @@ function start() {
     batch(geo, L.length, (k, off, par, col) => {
       const bu = L[k], s = surface(bu, 0.9);
       off.set([s.x, s.y + 0.03 + rnd() * 0.05, s.z], k * 3);
-      par.set([(fi === 6 ? 0.26 : 0.16) + rnd() * 0.09, rnd() * 6.28, (rnd() - 0.5) * 0.5 + s.d * 0.35, rnd()], k * 4);
+      par.set([(fi === 6 ? 0.17 : 0.1) + rnd() * 0.06, rnd() * 6.28, (rnd() - 0.5) * 0.5 + s.d * 0.35, rnd()], k * 4);
       const fam = bu.drift[(rnd() * bu.drift.length) | 0], v = 0.85 + rnd() * 0.25;
       col.set([Math.min(1, fam[0] * v), Math.min(1, fam[1] * v), Math.min(1, fam[2] * v)], k * 3);
     }, 0);
   });
 
   /* ---------- lens and glow ---------- */
-  const composer = new EffectComposer(renderer);
+  // smooth edges inside the effects chain too, so thin petals do not shimmer
+  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: small ? 2 : 4 });
+  const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   const lens = new ShaderPass({
     defines: { TAPS: small ? 24 : 40 },
@@ -309,7 +333,7 @@ function start() {
       float coc(vec2 uv) {
         float dy = uv.y - uFocus;
         float below = smoothstep(0.1, 0.5, -dy), above = smoothstep(0.16, 0.55, dy) * 0.75;
-        float side = smoothstep(0.42, 0.85, abs(uv.x - 0.5) * 2.0 * min(uAspect, 1.6) / 1.6) * 0.55;
+        float side = smoothstep(0.3, 0.9, abs(uv.x - 0.5) * 2.0) * 0.9;
         return clamp(below + above + side, 0.0, 1.0);
       }
       void main() {
@@ -332,7 +356,7 @@ function start() {
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const TAU = Math.PI * 2;
-  const pathX = (s) => { const q = (s / DEPTH) * TAU; return 4 * Math.sin(q * 2) + 1.6 * Math.sin(q * 3 + 1); };
+  const pathX = (s) => { const q = (s / DEPTH) * TAU; return 2.6 * Math.sin(q * 2) + 1.0 * Math.sin(q * 3 + 1); };
 
   /* ---------- size, input, scroll ---------- */
   const cpr = small ? 1 : Math.min(dpr, 1.25);
@@ -361,20 +385,23 @@ function start() {
     mark.addEventListener("pointerleave", () => { disperseTarget = 0; });
   }
 
-  let lastY = window.scrollY, boost = 0;
+  let lastY = window.scrollY, boost = 0, scrollGoal = 0, scrolled = 0;
+  opening.classList.add("deep");
   function onScroll() {
     const y = window.scrollY, vh = window.innerHeight;
-    boost += (y - lastY) * 0.02; lastY = y;
-    const d = Math.min(1, Math.max(0, (y - vh * 0.36) / (vh * 0.36)));
+    scrollGoal = y / vh * 15; lastY = y;
+    const d = Math.min(1, Math.max(0, (y - vh * 1.45) / (vh * 0.5)));
     if (dawn) dawn.style.opacity = (d * d * (3 - 2 * d)).toFixed(3);
   }
   window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
   // the lamp hangs a little above wherever the cursor meets the garden
-  const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.75), hit = new THREE.Vector3(), lampAt = new THREE.Vector3(0, -50, 0);
+  const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.6), hit = new THREE.Vector3(), lampAt = new THREE.Vector3(0, -50, 0);
 
   let slowFrames = [], thinned = 0;
-  let visible = true, running = false, last = performance.now(), t0 = last, travel = 0, speed = 0.55, disperse = 0;
+  let best = 0, bestErr = 1e9;
+  for (let k = 0; k < DEPTH; k += 0.25) { const sc0 = (((DEPTH - 6 - k) % DEPTH) + DEPTH) % DEPTH, e = Math.abs(pathX(sc0 - 7) - pathX(sc0)) + Math.abs(pathX(sc0 - 14) - pathX(sc0)); if (e < bestErr) { bestErr = e; best = k; } }
+  let visible = true, running = false, last = performance.now(), t0 = last, travel = best, speed = 0.55, disperse = 0;
   new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible && !running) loop(); }, { threshold: 0 }).observe(opening);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && visible && !running) loop(); });
   function loop() { running = true; last = performance.now(); requestAnimationFrame(frame); }
@@ -385,20 +412,22 @@ function start() {
     disperse += (disperseTarget - disperse) * Math.min(1, dt * 2.2);
     speed += (0.55 * (1 - disperse * 0.92) - speed) * Math.min(1, dt * 1.5);
     boost *= Math.pow(0.04, dt);
-    travel += (speed + boost) * dt;
+    scrolled += (scrollGoal - scrolled) * Math.min(1, dt * 3);
+    travel += speed * 0.35 * dt;
     mouse.tx += ((mouse.on ? mouse.x : 0) - mouse.tx) * Math.min(1, dt * 3);
     mouse.ty += ((mouse.on ? mouse.y : 0) - mouse.ty) * Math.min(1, dt * 3);
     uniforms.uMouseOn.value += (mouse.on - uniforms.uMouseOn.value) * Math.min(1, dt * 4);
     uniforms.uMouse.value.set(mouse.x, mouse.y);
-    uniforms.uTime.value = t; uniforms.uTravel.value = travel;
+    uniforms.uTime.value = t; uniforms.uTravel.value = travel + scrolled;
     uniforms.uGrow.value = Math.min(1, t / 2.8);
     uniforms.uDisperse.value = disperse * disperse * (3 - 2 * disperse);
-    const sc = (((DEPTH - 6 - travel) % DEPTH) + DEPTH) % DEPTH;
+    const sc = (((DEPTH - 6 - travel - scrolled) % DEPTH) + DEPTH) % DEPTH;
     uniforms.uCamX.value = pathX(sc);
-    const slope = (pathX(sc - 2) - pathX(sc + 2)) / 4;
-    camera.rotation.y = -Math.atan(slope) * 0.85 - mouse.tx * 0.07;
-    camera.rotation.x = -0.62 + mouse.ty * 0.03;
-    camera.position.y = 2.6 + Math.sin(t * 0.35) * 0.05;
+    // look a few steps down the path, so the valley's V stays centred on the name even on a bend
+    const ahead = (pathX(sc - 7) - pathX(sc)) / 7;
+    camera.rotation.y = -Math.atan(ahead) - mouse.tx * 0.07;
+    camera.rotation.x = -0.2 + mouse.ty * 0.03;
+    camera.position.y = 0.45 + Math.sin(t * 0.35) * 0.04;
     camera.updateMatrixWorld();
     if (mouse.on) {
       ray.setFromCamera(new THREE.Vector2(mouse.x, mouse.y), camera);
@@ -407,7 +436,7 @@ function start() {
     uniforms.uLamp.value.copy(lampAt);
     composer.render();
     // a slower graphics card gets a lighter garden: thin every bed evenly until it runs smoothly
-    if (t > 1.5 && thinned < 2) {
+    if (t > 1.5 && thinned < 2 && !/[?&]full/.test(location.search)) {
       slowFrames.push(dt);
       if (slowFrames.length === 60) {
         const avg = slowFrames.reduce((a, b) => a + b, 0) / 60; slowFrames = [];
@@ -421,5 +450,6 @@ function start() {
   opening.classList.add("ready");
   const img = mark && mark.querySelector("img[data-night]");
   if (img) img.src = img.getAttribute("data-night");
+  if (window.scrollY < 40) playIntro(mark);
   loop();
 }
