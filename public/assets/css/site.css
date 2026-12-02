@@ -300,3 +300,11 @@ body { transition: background-color 1.4s ease; }
 .opening.night { overflow: clip; }
 @supports not (overflow: clip) { .opening.night { overflow: visible; } }
 .opening .dawn { background: linear-gradient(180deg, #F8EEE8 0%, #FBF7F0 100%); }
+
+/* ---------- v6: dark cinematic mode for storytelling sections (body.dark while a forest section is centred) ---------- */
+body.dark { --teal: #F5EFE2; --teal-2: #E9E0CF; --ink: #E8E1D2; --muted: #AEBBB2; --line: rgba(245,239,226,.16); --gold-ink: #E2B45A; color: var(--ink); }
+body.dark .photo { background: linear-gradient(160deg, #13261B, #0A140E); }
+body.dark .photo figcaption { color: #AEBBB2; }
+body.dark .next-links a, body.dark .reach .mail { background: rgba(245,239,226,.05); }
+body.dark .next-links a:hover { background: #F5EFE2; color: #0B1912; }
+body.dark .next-links a:hover small { color: #4A5A52; }

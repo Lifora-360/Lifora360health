@@ -50,13 +50,13 @@ var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "asse
   }
 
   /* the page background drifts between soft garden tones, never hard blocks */
-  var TONES = { paper: "#FBF7F0", sage: "#ECF2EC", cream: "#F5ECDD", dawn: "#F8EEE8" };
+  var TONES = { paper: "#FBF7F0", sage: "#ECF2EC", cream: "#F5ECDD", dawn: "#F8EEE8", forest: "#0B1912" };
   var toned = [].slice.call(document.querySelectorAll("[data-tone]")), curTone = null;
   var photos = [].slice.call(document.querySelectorAll(".photo.parallax"));
   function toneAndDrift(vh) {
     var t = "paper";
     for (var i = 0; i < toned.length; i++) { var r = toned[i].getBoundingClientRect(); if (r.top < vh * 0.55 && r.bottom > vh * 0.55) { t = toned[i].getAttribute("data-tone"); break; } }
-    if (t !== curTone) { curTone = t; document.body.style.backgroundColor = TONES[t] || TONES.paper; }
+    if (t !== curTone) { curTone = t; document.body.style.backgroundColor = TONES[t] || TONES.paper; document.body.classList.toggle("dark", t === "forest"); }
     if (!reduce) photos.forEach(function (ph) { var r = ph.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return; var k = (r.top + r.height / 2 - vh / 2) / vh; ph.style.setProperty("--py", (k * -30).toFixed(1) + "px"); });
   }
   var ticking = false;
