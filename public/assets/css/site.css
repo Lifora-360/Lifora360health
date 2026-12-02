@@ -280,3 +280,23 @@ body { transition: background-color 1.4s ease; }
   .dock-links a:first-child span { top: 50%; left: auto; right: calc(100% + 6px); transform: translateY(-50%); }
   .dock-links a:last-child span { top: 50%; left: calc(100% + 6px); transform: translateY(-50%); }
 }
+
+/* ---------- v5: the 3D night valley opening ---------- */
+.opening { display: block; }
+.opening .stage { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.opening .dawn { position: absolute; inset: 0; z-index: 3; background: var(--paper); opacity: 0; pointer-events: none; }
+.opening.night { height: 170vh; min-height: 0; }
+.opening.night .stage { position: sticky; inset: 0 auto auto 0; top: 0; height: 100vh; min-height: 560px; background: #041112; }
+.opening.night canvas { opacity: 0; transition: opacity 1.6s ease; }
+.opening.night.ready canvas { opacity: 1; }
+.opening.night .stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(2,9,9,.55) 100%); }
+.opening.night .mark { z-index: 2; }
+.opening.night .mark h1 { color: #F5EFE2; text-shadow: 0 2px 30px rgba(0,0,0,.45); }
+.opening.night .mark p { color: rgba(245,239,226,.78); }
+.opening.night .scroll-cue { z-index: 2; color: rgba(245,239,226,.7); }
+.opening.night .scroll-cue::after { background: linear-gradient(rgba(245,239,226,.7), transparent); }
+.opening .stage { width: 100%; }
+.opening.night .mark::before { content: ""; position: absolute; inset: -18% -30%; z-index: -1; background: radial-gradient(closest-side, rgba(3,14,14,.62), rgba(3,14,14,0)); pointer-events: none; }
+.opening.night { overflow: clip; }
+@supports not (overflow: clip) { .opening.night { overflow: visible; } }
+.opening .dawn { background: linear-gradient(180deg, #F8EEE8 0%, #FBF7F0 100%); }

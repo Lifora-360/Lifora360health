@@ -1,4 +1,5 @@
 /* Lifora: logo menu, opening garden, drifting problems, scroll-drawn journey. No libraries. */
+var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "assets/js/site.js").replace(/[^/]*$/, "");
 (function () {
   "use strict";
   document.documentElement.classList.add("js");
@@ -64,7 +65,25 @@
 
   /* ---------- opening garden: line-drawn stems grow up from the ground ---------- */
   var canvas = document.querySelector(".opening canvas");
-  if (canvas) initGarden(canvas);
+  if (canvas) {
+    /* the 3D night valley when the device can draw it; the line-drawn garden otherwise */
+    var can3d = !reduce && (function () { try { var c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; } })();
+    var fallback = function () {
+      if (fallback.done) return; fallback.done = true;
+      opening.classList.remove("night", "ready");
+      var fresh = document.createElement("canvas"); fresh.setAttribute("aria-hidden", "true");
+      canvas.parentNode.replaceChild(fresh, canvas); canvas = fresh;
+      var img = opening.querySelector("img[data-night]"); if (img) img.src = img.src.replace("emblem-light", "emblem-dark");
+      initGarden(fresh); onScroll();
+    };
+    if (can3d) {
+      opening.classList.add("night");
+      window.__liforaValleyFail = fallback;
+      var mod = document.createElement("script"); mod.type = "module"; mod.src = SCRIPT_BASE + "valley.js"; mod.onerror = fallback;
+      document.head.appendChild(mod);
+      setTimeout(function () { if (!opening.classList.contains("ready")) fallback(); }, 15000);
+    } else initGarden(canvas);
+  }
 
   function initGarden(cv) {
     var ctx = cv.getContext("2d"), W, H, dpr, plants = [], t0 = performance.now();
