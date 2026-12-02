@@ -5,6 +5,7 @@ import { EffectComposer } from "./vendor/postprocessing/EffectComposer.js";
 import { RenderPass } from "./vendor/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "./vendor/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "./vendor/postprocessing/OutputPass.js";
+import { makeAtlas } from "./flower-atlas.js";
 
 const opening = document.querySelector(".opening");
 const stage = opening && opening.querySelector(".stage");
@@ -37,9 +38,9 @@ function start() {
 
   /* ---------- the field: clumps of real-looking blooms on a dark carpet of leaves ---------- */
   const DEPTH = 96, WIDTH = 26;
-  const nFlowers = small ? 16000 : 26000, nLeaves = small ? 18000 : 44000, nDust = small ? 200 : 400;
+  const nFlowers = small ? 16000 : 26000, nLeaves = small ? 24000 : 62000, nDust = small ? 200 : 400;
   const N = nFlowers + nLeaves + nDust;
-  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), size = new Float32Array(N), seed = new Float32Array(N), kind = new Float32Array(N);
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), size = new Float32Array(N), seed = new Float32Array(N), kind = new Float32Array(N), cellA = new Float32Array(N);
   let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   const gauss = () => { let u = 0; for (let j = 0; j < 4; j++) u += rnd(); return (u - 2) / 1.15; };
   // petal families: pink, coral-orange, violet, golden yellow, white-peach, magenta
@@ -50,17 +51,20 @@ function start() {
   while (i < nFlowers) {
     const cx = (rnd() * 2 - 1) * WIDTH, cz = rnd() * DEPTH, rad = 0.7 + rnd() * 2.2;
     const fam = families[(rnd() * families.length) | 0], count = 40 + ((rnd() * 110) | 0);
+    // one kind of flower per bed; tulips are rarer
+    let cl = (rnd() * 12) | 0; if (cl === 9 && rnd() < 0.6) cl = (rnd() * 9) | 0;
+    const big = cl === 7 || cl === 8 ? 1.35 : 1;
     for (let j = 0; j < count && i < nFlowers; j++, i++) {
       pos[i * 3] = cx + gauss() * rad; pos[i * 3 + 1] = 0; pos[i * 3 + 2] = (((cz + gauss() * rad) % DEPTH) + DEPTH) % DEPTH;
       const v = 0.82 + rnd() * 0.3;
       col[i * 3] = Math.min(1, fam[0] * v); col[i * 3 + 1] = Math.min(1, fam[1] * v); col[i * 3 + 2] = Math.min(1, fam[2] * v);
-      size[i] = 0.1 + rnd() * 0.09; seed[i] = rnd(); kind[i] = 0;
+      size[i] = (0.14 + rnd() * 0.11) * big; seed[i] = rnd(); kind[i] = 0; cellA[i] = cl;
     }
   }
   for (; i < nFlowers + nLeaves; i++) {
     pos[i * 3] = (rnd() * 2 - 1) * WIDTH * 1.15; pos[i * 3 + 1] = 0; pos[i * 3 + 2] = rnd() * DEPTH;
     col.set(greens[(rnd() * greens.length) | 0], i * 3);
-    size[i] = 0.1 + rnd() * 0.12; seed[i] = rnd(); kind[i] = 1;
+    size[i] = 0.14 + rnd() * 0.15; seed[i] = rnd(); kind[i] = 1; cellA[i] = 12 + ((rnd() * 4) | 0);
   }
   for (; i < N; i++) {
     pos[i * 3] = (rnd() * 2 - 1) * WIDTH * 0.6; pos[i * 3 + 1] = rnd() * 3.5; pos[i * 3 + 2] = rnd() * DEPTH;
@@ -72,12 +76,15 @@ function start() {
   geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
   geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
   geo.setAttribute("aKind", new THREE.BufferAttribute(kind, 1));
+  geo.setAttribute("aCell", new THREE.BufferAttribute(cellA, 1));
+  const atlas = new THREE.CanvasTexture(makeAtlas(small ? 128 : 256));
+  atlas.flipY = false; atlas.colorSpace = THREE.NoColorSpace; atlas.anisotropy = 4;
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
 
   const uniforms = {
     uTime: { value: 0 }, uTravel: { value: 0 }, uDepth: { value: DEPTH },
     uMouse: { value: new THREE.Vector2(9, 9) }, uMouseOn: { value: 0 }, uAspect: { value: 1 },
-    uPixel: { value: 600 }, uCamX: { value: 0 }, uGrow: { value: 0 }, uDisperse: { value: 0 }, uFade: { value: 1 }
+    uPixel: { value: 600 }, uCamX: { value: 0 }, uGrow: { value: 0 }, uDisperse: { value: 0 }, uFade: { value: 1 }, uAtlas: { value: atlas }
   };
 
   const mat = new THREE.ShaderMaterial({
@@ -85,8 +92,8 @@ function start() {
     vertexShader: `
       uniform float uTime, uTravel, uDepth, uMouseOn, uAspect, uPixel, uGrow, uDisperse, uCamX;
       uniform vec2 uMouse;
-      attribute vec3 aColor; attribute float aSize, aSeed, aKind;
-      varying vec3 vColor; varying float vAlpha, vLight, vSeed, vKind, vBlur;
+      attribute vec3 aColor; attribute float aSize, aSeed, aKind, aCell;
+      varying vec3 vColor; varying float vAlpha, vLight, vSeed, vKind, vBlur, vCell, vRot, vSquash;
       const float TAU = 6.2831853;
       float path(float s) { float q = s / uDepth * TAU; return 5.0 * sin(q * 2.0) + 2.0 * sin(q * 3.0 + 1.0); }
       float ground(float x, float zb) {
@@ -127,40 +134,43 @@ function start() {
         gl_PointSize = clamp(px, 0.0, 90.0);
         float fog = exp(-dist * 0.055);
         vAlpha = smoothstep(0.5, 2.0, dist) * (aKind > 1.5 ? 0.7 : 1.0) * (1.0 - uDisperse * 0.3);
-        vLight = (0.42 + 0.45 * fog) * (1.0 - edge * 0.35) + k * 1.05 + spill * 0.45 + uDisperse * 0.5 * aSeed;
+        vLight = (0.42 + 0.45 * fog) * (1.0 - edge * 0.35) + k * (aKind < 0.5 ? 0.62 : 0.8) + spill * 0.38 + uDisperse * 0.5 * aSeed;
         vLight *= fog * 0.85 + 0.15 + k;
-        vBlur = blur; vColor = aColor; vSeed = aSeed; vKind = aKind;
+        vBlur = blur; vColor = aColor; vSeed = aSeed; vKind = aKind; vCell = aCell;
+        // tulips and grass stand upright; open blooms face the sky, so we see them foreshortened
+        bool upright = abs(aCell - 9.0) < 0.5 || abs(aCell - 14.0) < 0.5;
+        vRot = upright ? (fract(aSeed * 3.1) - 0.5) * 0.4 : aSeed * TAU * 3.0;
+        vSquash = upright ? 1.0 : (aKind < 0.5 ? 0.5 + 0.35 * fract(aSeed * 5.3) : 0.75);
       }`,
     fragmentShader: `
-      uniform float uFade;
-      varying vec3 vColor; varying float vAlpha, vLight, vSeed, vKind, vBlur;
+      uniform float uFade; uniform sampler2D uAtlas;
+      varying vec3 vColor; varying float vAlpha, vLight, vSeed, vKind, vBlur, vCell, vRot, vSquash;
       void main() {
         vec2 c = gl_PointCoord * 2.0 - 1.0;
         float r = length(c);
-        float soft = 0.06 + vBlur * 0.45;
         vec3 col; float a;
-        if (vKind < 0.5) {
-          float ang = atan(c.y, c.x) + vSeed * 6.2831;
-          float n = vSeed < 0.5 ? 5.0 : 6.0;
-          float petal = 0.62 + 0.36 * pow(abs(cos(ang * n * 0.5)), 0.7);
-          float body = smoothstep(petal, petal - soft, r);
-          float core = smoothstep(0.2 + soft * 0.3, 0.08, r);
-          vec3 inner = vColor * 0.55;
-          col = mix(inner, vColor * 1.08, smoothstep(0.1, 0.7, r));
-          col = mix(col, vec3(0.98, 0.78, 0.3), core * 0.9);
-          a = body;
-        } else if (vKind < 1.5) {
-          float t = vSeed * 6.2831;
-          vec2 q = mat2(cos(t), -sin(t), sin(t), cos(t)) * c;
-          float e = length(vec2(q.x * 2.2, q.y));
-          a = smoothstep(1.0, 1.0 - soft - 0.12, e);
-          col = vColor * (0.55 + 0.35 * (q.y * 0.5 + 0.5));
+        if (vKind < 1.5) {
+          vec2 q = gl_PointCoord - 0.5;
+          q.y /= vSquash;
+          float cs = cos(vRot), sn = sin(vRot);
+          q = mat2(cs, -sn, sn, cs) * q + 0.5;
+          if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) discard;
+          vec2 uv = (vec2(mod(vCell, 4.0), floor(vCell / 4.0 + 0.01)) + q * 0.98 + 0.01) / 4.0;
+          vec4 t = texture2D(uAtlas, uv, vBlur * 3.0);
+          a = t.a;
+          if (vKind < 0.5) {
+            vec3 petals = vColor * (0.22 + 0.95 * t.r);
+            vec3 heart = mix(vec3(0.95, 0.72, 0.22), vec3(0.42, 0.26, 0.1), step(0.65, fract(vSeed * 13.0))) * (0.3 + 0.9 * t.r);
+            col = mix(petals, heart, t.g);
+          } else {
+            col = vColor * (0.16 + 0.62 * t.r);
+          }
         } else {
           a = exp(-r * r * 5.0);
           col = vColor * 1.4;
         }
         a *= vAlpha * uFade * (1.0 - vBlur * 0.35);
-        if (a < 0.28) discard;
+        if (a < 0.3 - vBlur * 0.16) discard;
         vec3 warm = vec3(1.0, 0.82, 0.6);
         vec3 lit = col * vLight * mix(vec3(0.85, 0.95, 1.0), warm, clamp(vLight - 0.9, 0.0, 1.0));
         gl_FragColor = vec4(lit, a);
