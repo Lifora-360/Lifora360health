@@ -6,17 +6,20 @@
   var raf = window.requestAnimationFrame.bind(window);
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
-  /* ---------- logo dock + menu ---------- */
-  var dock = document.querySelector(".dock"), menu = document.getElementById("menu"), hint = document.querySelector(".dock-hint");
-  var opening = document.querySelector(".opening");
-  function openMenu() { menu.hidden = false; menu.classList.remove("open"); void menu.offsetWidth; menu.classList.add("open"); dock.setAttribute("aria-expanded", "true"); document.body.style.overflow = "hidden"; var f = menu.querySelector("a,button"); if (f) f.focus(); }
-  function closeMenu() { menu.hidden = true; dock.setAttribute("aria-expanded", "false"); document.body.style.overflow = ""; dock.focus(); }
-  if (dock && menu) {
-    dock.addEventListener("click", openMenu);
-    menu.querySelector(".menu-close").addEventListener("click", closeMenu);
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) closeMenu(); });
+  /* ---------- logo dock: hover or tap and four page icons pop out along its edge ---------- */
+  var dockWrap = document.querySelector(".dock-wrap"), dock = dockWrap && dockWrap.querySelector(".dock");
+  var opening = document.querySelector(".opening"), closeT = null;
+  function setOpen(on) { if (!dockWrap) return; dockWrap.classList.toggle("open", on); dock.setAttribute("aria-expanded", on ? "true" : "false"); }
+  if (dockWrap) {
+    // hover only for a real mouse; touch screens open it with a tap
+    dockWrap.addEventListener("pointerenter", function (e) { if (e.pointerType !== "mouse") return; clearTimeout(closeT); setOpen(true); });
+    dockWrap.addEventListener("pointerleave", function (e) { if (e.pointerType !== "mouse") return; closeT = setTimeout(function () { setOpen(false); }, 260); });
+    dock.addEventListener("click", function () { setOpen(true); });
+    dockWrap.addEventListener("focusin", function () { setOpen(true); });
+    dockWrap.addEventListener("focusout", function (e) { if (!dockWrap.contains(e.relatedTarget)) setOpen(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
+    document.addEventListener("click", function (e) { if (!dockWrap.contains(e.target)) setOpen(false); });
   }
-  if (hint) setTimeout(function () { hint.classList.add("gone"); }, 6000);
 
   /* ---------- reveal ---------- */
   var reveals = [].slice.call(document.querySelectorAll(".reveal"));
@@ -38,7 +41,7 @@
       var p = clamp(y / (vh * 0.55), 0, 1);
       if (!reduce) { mark.style.opacity = (1 - p * 1.25).toFixed(3); mark.style.transform = "translateY(" + (-p * 70).toFixed(1) + "px) scale(" + (1 - p * 0.12).toFixed(3) + ")"; }
       if (cue) cue.style.opacity = (1 - p * 3).toFixed(2);
-      if (dock) dock.classList.toggle("hidden", p < 0.75);
+      if (dockWrap) { dockWrap.classList.toggle("hidden", p < 0.75); if (p < 0.75) setOpen(false); }
     }
     if (tangle) renderTangle();
     if (journeyTick) journeyTick();

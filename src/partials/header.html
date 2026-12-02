@@ -1,14 +1,11 @@
 <a class="skip" href="#main">Skip to content</a>
-<button class="dock{{dockState}}" type="button" aria-label="Open the Lifora menu" aria-expanded="false" aria-controls="menu"><img src="assets/img/emblem-dark.png" alt="" width="40" height="38"></button>
-<span class="dock-hint" aria-hidden="true">Menu</span>
-<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Lifora menu" hidden>
-  <button class="menu-close" type="button"><img src="assets/img/emblem-dark.png" alt="" width="64" height="60">Close</button>
-  <nav aria-label="Pages">
-    <a href="index.html" {{cur:home}}>{{icon:mHome}}<span>Home</span><small>Our garden</small></a>
-    <a href="how-it-works.html" {{cur:how}}>{{icon:mJourney}}<span>The journey</span><small>How it works</small></a>
-    <a href="about.html" {{cur:about}}>{{icon:mAbout}}<span>Our story</span><small>About us</small></a>
-    <a href="contact.html" {{cur:contact}}>{{icon:mContact}}<span>Talk to us</span><small>Contact</small></a>
+<div class="dock-wrap{{dockState}}">
+  <button class="dock" type="button" aria-label="Lifora pages" aria-expanded="false" aria-controls="dock-links"><img src="assets/img/emblem-dark.png" alt="" width="44" height="41"></button>
+  <nav class="dock-links" id="dock-links" aria-label="Pages">
+    <a href="index.html" style="--a:152deg;--i:0" {{cur:home}}>{{icon:dHome}}<span>Home</span></a>
+    <a href="how-it-works.html" style="--a:116deg;--i:1" {{cur:how}}>{{icon:dJourney}}<span>Journey</span></a>
+    <a href="about.html" style="--a:64deg;--i:2" {{cur:about}}>{{icon:dAbout}}<span>About</span></a>
+    <a href="contact.html" style="--a:28deg;--i:3" {{cur:contact}}>{{icon:dCall}}<span>Contact</span></a>
   </nav>
-  <p class="menu-contact">WhatsApp <a href="{{wa}}" target="_blank" rel="noopener">{{whatsappDisplay}}</a> · <a href="mailto:{{email}}">{{email}}</a></p>
 </div>
 <main id="main">

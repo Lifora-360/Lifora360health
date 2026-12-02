@@ -84,27 +84,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .dock img { width: 40px; transition: transform 0.3s; }
 .dock:hover img { transform: translateY(2px) scale(1.06); }
 .dock.hidden { transform: translateY(-110%); opacity: 0; pointer-events: none; }
-.dock-hint { position: fixed; z-index: 50; top: calc(58px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); pointer-events: none; transition: opacity 0.3s; }
-.dock.hidden + .dock-hint, .dock-hint.gone { opacity: 0; }
-
-.menu { position: fixed; inset: 0; z-index: 70; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(1.5rem, 4vh, 3rem); padding: calc(2rem + env(safe-area-inset-top, 0px)) var(--gutter-r) calc(2rem + env(safe-area-inset-bottom, 0px)) var(--gutter); overflow-y: auto; }
-.menu[hidden] { display: none !important; }
-.menu.open { animation: bump 0.55s cubic-bezier(.2,.9,.3,1.25) both; }
 @keyframes bump { from { opacity: 0; transform: translateY(-24px) scale(0.97); } to { opacity: 1; transform: none; } }
-.menu-close { border: 0; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; color: var(--muted); font: inherit; font-size: var(--s-small); letter-spacing: 0.2em; text-transform: uppercase; }
-.menu-close img { width: 64px; }
-.menu nav { width: min(1000px, 100%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(0.8rem, 2vw, 1.4rem); }
-.menu nav a { text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; padding: clamp(1.2rem, 3vw, 2rem) 1rem; border-radius: 22px; border: 1px solid var(--line); background: #FFFDF9; transition: transform 0.25s, border-color 0.25s, background 0.25s; animation: pop 0.5s cubic-bezier(.2,.9,.3,1.3) both; }
-.menu nav a:nth-child(2) { animation-delay: 0.05s; } .menu nav a:nth-child(3) { animation-delay: 0.1s; } .menu nav a:nth-child(4) { animation-delay: 0.15s; }
 @keyframes pop { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-.menu nav a:hover { transform: translateY(-4px); border-color: var(--gold); }
-.menu nav a[aria-current="page"] { background: var(--cream); border-color: var(--gold); }
-.menu nav svg { width: 88px; height: 88px; }
-.menu nav span { font-family: var(--display); font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.9rem); color: var(--teal); line-height: 1; }
-.menu nav small { color: var(--muted); font-size: var(--s-small); margin-top: -0.4rem; }
-.menu .menu-contact { font-size: var(--s-small); color: var(--muted); text-align: center; }
-.menu .menu-contact a { color: var(--teal); }
-@media (max-width: 720px) { .menu nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } .menu nav svg { width: 64px; height: 64px; } }
 
 /* ---------- statements ---------- */
 .statement h2 { font-size: clamp(2.6rem, 1.6rem + 4.6vw, 6rem); line-height: 1.02; }
@@ -247,7 +228,7 @@ body { transition: background-color 1.4s ease; }
 .photo.tall { aspect-ratio: 4 / 5; }
 .photo.wide { aspect-ratio: 21 / 9; }
 .photo > img { width: 100%; height: 100%; object-fit: cover; }
-.photo figcaption { position: absolute; inset: auto 18px 16px 18px; font-size: 0.8rem; letter-spacing: 0.06em; color: var(--muted); }
+.photo figcaption { position: absolute; inset: auto 18px 16px 18px; font-size: 0.9rem; letter-spacing: 0.06em; color: var(--muted); }
 .photo figcaption::before { content: "Photo · "; color: var(--gold-ink); letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.72rem; }
 .photo.parallax > img, .photo.parallax .ph-fill { transform: translateY(var(--py, 0)) scale(1.08); }
 
@@ -269,3 +250,33 @@ body { transition: background-color 1.4s ease; }
 .founders .photo { width: 100%; margin-bottom: 1rem; }
 .founders li { align-items: stretch; }
 .reach .wa .label { color: var(--gold); }
+
+/* ===== v4: logo dock. Hover (or tap) and four icons pop out along the semicircle's edge ===== */
+.dock-wrap { position: fixed; z-index: 50; top: env(safe-area-inset-top, 0px); left: 50%; width: 0; height: 0; transition: transform 0.45s cubic-bezier(.2,.9,.3,1.3), opacity 0.3s; }
+.dock-wrap.hidden { transform: translateY(-140px); opacity: 0; pointer-events: none; }
+.dock-wrap::before { content: ""; position: absolute; left: -110px; top: 0; width: 220px; height: 130px; } /* hover zone around the circle */
+.dock { position: absolute; left: -56px; top: 0; width: 112px; height: 56px; margin: 0; border: 0; padding: 0 0 7px; cursor: pointer; background: var(--paper); border-radius: 0 0 112px 112px; box-shadow: 0 8px 26px rgba(6, 63, 60, 0.14); display: flex; align-items: flex-end; justify-content: center; transition: box-shadow 0.3s; }
+.dock img { width: 42px; transition: transform 0.35s cubic-bezier(.2,.9,.3,1.4); }
+.dock-wrap.open .dock img { transform: translateY(-3px) scale(1.06); }
+.dock-wrap.open .dock { box-shadow: 0 10px 30px rgba(6, 63, 60, 0.2); }
+.dock-links { position: absolute; left: 0; top: 0; }
+.dock-links a { --r: 58px; position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--line); color: var(--teal); display: grid; place-items: center; text-decoration: none; box-shadow: 0 4px 12px rgba(6, 63, 60, 0.12);
+  transform: rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a))) scale(0.2); opacity: 0; pointer-events: none;
+  transition: transform 0.42s cubic-bezier(.2,.9,.3,1.5), opacity 0.2s, background 0.2s, color 0.2s, border-color 0.2s; transition-delay: calc(var(--i) * 0.045s); }
+.dock-links a svg { width: 19px; height: 19px; }
+.dock-wrap.open .dock-links a { transform: rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a))) scale(1); opacity: 1; pointer-events: auto; }
+.dock-links a:hover, .dock-links a:focus-visible { background: var(--teal); color: var(--on-teal); border-color: var(--teal); }
+.dock-links a[aria-current="page"] { border-color: var(--gold); }
+.dock-links a span { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.dock-links a:hover span, .dock-links a:focus-visible span { opacity: 1; }
+@media (hover: none) { .dock-links a span { opacity: 1; font-size: 0.66rem; letter-spacing: 0.04em; } }
+@media (prefers-reduced-motion: reduce) { .dock-links a, .dock-wrap { transition-duration: 0.01s; } }
+/* v4.1: icons sit just outside the circle's edge, above it */
+.dock-links { z-index: 2; }
+.dock-links a { --r: 76px; }
+.site-footer a { display: inline-block; padding-block: 0.7rem; }
+/* v4.2: on touch, outer labels sit beside their icons so they never touch a neighbour */
+@media (hover: none) {
+  .dock-links a:first-child span { top: 50%; left: auto; right: calc(100% + 6px); transform: translateY(-50%); }
+  .dock-links a:last-child span { top: 50%; left: calc(100% + 6px); transform: translateY(-50%); }
+}
