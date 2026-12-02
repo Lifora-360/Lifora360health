@@ -139,24 +139,33 @@ function start() {
   scene.background = skyTex;
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
-  camera.position.set(0, 0.45, 0);
+  camera.position.set(0, 1.9, 0);
   camera.rotation.order = "YXZ";
 
-  const DEPTH = 64, WIDTH = small ? 6.5 : 9;
+  const DEPTH = 64, WIDTH = small ? 6.5 : 9, GLADE_AHEAD = small ? 4.2 : 4.6;
   let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   const C = { violet: [0.5, 0.3, 0.98], yellow: [1.0, 0.78, 0.1], orange: [1.0, 0.38, 0.08], coral: [1.0, 0.48, 0.38], pink: [1.0, 0.38, 0.6], magenta: [0.88, 0.16, 0.5], white: [1.0, 0.92, 0.84], blue: [0.38, 0.45, 1.0] };
   const drifts = [[C.violet, C.yellow], [C.orange, C.coral, C.yellow], [C.pink, C.violet, C.white], [C.yellow, C.orange], [C.magenta, C.pink, C.white], [C.violet, C.blue, C.white], [C.orange, C.pink]];
   const greens = [[0.09, 0.2, 0.08], [0.14, 0.27, 0.1], [0.06, 0.14, 0.06], [0.18, 0.3, 0.11], [0.1, 0.23, 0.14]];
 
+  const TAU = Math.PI * 2;
+  const pathX = (s) => { const q = (s / DEPTH) * TAU; return 2.6 * Math.sin(q * 2) + 1.0 * Math.sin(q * 3 + 1); };
+  // start where the path runs straight ahead
+  let best = 0, bestErr = 1e9;
+  for (let k = 0; k < DEPTH; k += 0.25) { const sc0 = (((DEPTH - 6 - k) % DEPTH) + DEPTH) % DEPTH, e = Math.abs(pathX(sc0 - 7) - pathX(sc0)) + Math.abs(pathX(sc0 - 14) - pathX(sc0)); if (e < bestErr) { bestErr = e; best = k; } }
+  // a dark clearing opens where the camera first looks down, so the name sits in it with flower beds all round
+  const GLADE = ((((DEPTH - 6 - best) - GLADE_AHEAD) % DEPTH) + DEPTH) % DEPTH;
+  const wrapD = (a, b) => { let d = Math.abs(a - b) % DEPTH; return Math.min(d, DEPTH - d); };
+  const gapAt = (z) => (small ? 0.5 : 0.7) + (small ? 0.85 : 1.5) * Math.exp(-Math.pow(wrapD(z, GLADE) / (small ? 2.2 : 2.0), 2));
+
   // bushes: soft mounds either side of a winding dark path
   const bushes = [];
   const nBush = small ? 520 : 1000;
   for (let b = 0; b < nBush; b++) {
-    let x = (rnd() * 2 - 1) * WIDTH; const gap = small ? 0.55 : 0.8;
-    const r = 0.55 + rnd() * 0.8;
-    // keep the middle of the path clear: the bush's edge, not its centre, stops at the gap
+    let x = (rnd() * 2 - 1) * WIDTH;
+    const r = 0.55 + rnd() * 0.8, z = rnd() * DEPTH, h = 0.05 + rnd() * 0.16, gap = gapAt(z);
+    // keep the path and the clearing open: the bush's edge, not its centre, stops at the gap
     if (Math.abs(x) < gap + r * 0.6) x = Math.sign(x || 1) * (gap + r * 0.6 + rnd() * 0.5);
-    const z = rnd() * DEPTH, h = 0.05 + rnd() * 0.16;
     const di = (((Math.sin(x * 0.21 + z * 0.13) + Math.sin(z * 0.27 - x * 0.09)) * 1.75 + 3.5) | 0) % drifts.length;
     bushes.push({ x, z, r, h, drift: drifts[di], bloom: rnd() < 0.97 });
   }
@@ -191,7 +200,7 @@ function start() {
     varying vec3 vColor, vWorld, vNormal; varying vec2 vTone; varying float vFog, vGlow, vSeed;
     const float TAU = 6.2831853;
     float path(float s) { float q = s / uDepth * TAU; return 2.6 * sin(q * 2.0) + 1.0 * sin(q * 3.0 + 1.0); }
-    float ground(float x, float zb) { float zp = zb / uDepth * TAU; return -1.1 + 0.62 * (sqrt(x * x + 0.8) - 0.9) + 0.18 * sin(zp * 3.0 + x * 0.21) + 0.1 * sin(zp * 5.0 - x * 0.37); }
+    float ground(float x, float zb) { float zp = zb / uDepth * TAU; return -1.1 + 0.3 * (sqrt(x * x + 0.8) - 0.9) + 0.18 * sin(zp * 3.0 + x * 0.21) + 0.1 * sin(zp * 5.0 - x * 0.37); }
     mat3 orient(float yaw, float tilt) {
       float cy = cos(yaw), sy = sin(yaw), ct = cos(tilt), st = sin(tilt);
       mat3 t = mat3(ct, st, 0.0, -st, ct, 0.0, 0.0, 0.0, 1.0);    // tip along x, up or down
@@ -261,7 +270,7 @@ function start() {
         uniform float uTravel, uDepth, uCamX; varying float vFog, vH; varying vec3 vWorld;
         const float TAU = 6.2831853;
         float path(float s) { float q = s / uDepth * TAU; return 2.6 * sin(q * 2.0) + 1.0 * sin(q * 3.0 + 1.0); }
-        float ground(float x, float zb) { float zp = zb / uDepth * TAU; return -1.1 + 0.62 * (sqrt(x * x + 0.8) - 0.9) + 0.18 * sin(zp * 3.0 + x * 0.21) + 0.1 * sin(zp * 5.0 - x * 0.37); }
+        float ground(float x, float zb) { float zp = zb / uDepth * TAU; return -1.1 + 0.3 * (sqrt(x * x + 0.8) - 0.9) + 0.18 * sin(zp * 3.0 + x * 0.21) + 0.1 * sin(zp * 5.0 - x * 0.37); }
         void main() {
           float zb = mod(position.z - 6.0 + uDepth - uTravel, uDepth);
           float xr = position.x - path(zb) + uCamX;
@@ -289,7 +298,7 @@ function start() {
   leaves.forEach((geo, li) => batch(geo, perLeaf, (k, off, par, col) => {
     let s;
     if (rnd() < 0.35) s = surface(bushes[(rnd() * nBush) | 0], 1.0);
-    else { const side = rnd() < 0.5 ? -1 : 1; s = { x: side * ((small ? 0.5 : 0.7) + Math.pow(rnd(), 0.8) * WIDTH * 1.2), y: rnd() * 0.05, z: rnd() * DEPTH, a: rnd() * 6.28, d: rnd() }; }
+    else { const side = rnd() < 0.5 ? -1 : 1, z = rnd() * DEPTH; s = { x: side * (gapAt(z) * 0.85 + Math.pow(rnd(), 0.8) * WIDTH * 1.2), y: rnd() * 0.05, z, a: rnd() * 6.28, d: rnd() }; }
     off.set([s.x, s.y - 0.06, s.z], k * 3);
     // leaves point outwards from the mound and tip up near the crown, down at the edge
     const yaw = -s.a + (rnd() - 0.5) * 1.6, tilt = 0.55 - s.d * 0.9 + (rnd() - 0.5) * 0.5;
@@ -333,13 +342,13 @@ function start() {
       float coc(vec2 uv) {
         float dy = uv.y - uFocus;
         float below = smoothstep(0.1, 0.5, -dy), above = smoothstep(0.16, 0.55, dy) * 0.75;
-        float side = smoothstep(0.3, 0.9, abs(uv.x - 0.5) * 2.0) * 0.9;
+        float side = smoothstep(0.22, 0.85, abs(uv.x - 0.5) * 2.0);
         return clamp(below + above + side, 0.0, 1.0);
       }
       void main() {
         float c = coc(vUv) * uMax;
         vec4 base = texture2D(tDiffuse, vUv);
-        if (c < 0.6) { gl_FragColor = base; return; }
+        if (c < 0.6) { vec2 q0 = vUv - 0.5; q0.x *= min(uAspect, 1.6) * 0.8; gl_FragColor = vec4(base.rgb * (1.0 - smoothstep(0.32, 0.78, length(q0)) * 0.7), base.a); return; }
         vec3 acc = vec3(0.0); float w = 0.0;
         float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831;
         for (int i = 0; i < TAPS; i++) {
@@ -348,15 +357,15 @@ function start() {
           float ww = 1.0 + 3.0 * smoothstep(0.25, 0.9, max(s.r, max(s.g, s.b)));
           acc += s * ww; w += ww;
         }
-        gl_FragColor = vec4(acc / w, base.a);
+        vec2 q = vUv - 0.5; q.x *= min(uAspect, 1.6) * 0.8;
+        float vig = 1.0 - smoothstep(0.32, 0.78, length(q)) * 0.7;
+        gl_FragColor = vec4(acc / w * vig, base.a);
       }`
   });
   composer.addPass(lens);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), small ? 0.55 : 0.65, 0.55, 0.72);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  const TAU = Math.PI * 2;
-  const pathX = (s) => { const q = (s / DEPTH) * TAU; return 2.6 * Math.sin(q * 2) + 1.0 * Math.sin(q * 3 + 1); };
 
   /* ---------- size, input, scroll ---------- */
   const cpr = small ? 1 : Math.min(dpr, 1.25);
@@ -364,7 +373,7 @@ function start() {
     const w = stage.clientWidth, h = stage.clientHeight;
     renderer.setSize(w, h, false);
     composer.setPixelRatio(cpr); composer.setSize(w, h);
-    lens.uniforms.uRes.value.set(w * cpr, h * cpr); lens.uniforms.uMax.value = Math.min(w, h) * cpr * (small ? 0.034 : 0.022); lens.uniforms.uAspect.value = w / h;
+    lens.uniforms.uRes.value.set(w * cpr, h * cpr); lens.uniforms.uMax.value = Math.min(w, h) * cpr * (small ? 0.04 : 0.028); lens.uniforms.uAspect.value = w / h;
     camera.aspect = w / h; camera.updateProjectionMatrix();
     uniforms.uAspect.value = w / h;
   }
@@ -399,8 +408,6 @@ function start() {
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.6), hit = new THREE.Vector3(), lampAt = new THREE.Vector3(0, -50, 0);
 
   let slowFrames = [], thinned = 0;
-  let best = 0, bestErr = 1e9;
-  for (let k = 0; k < DEPTH; k += 0.25) { const sc0 = (((DEPTH - 6 - k) % DEPTH) + DEPTH) % DEPTH, e = Math.abs(pathX(sc0 - 7) - pathX(sc0)) + Math.abs(pathX(sc0 - 14) - pathX(sc0)); if (e < bestErr) { bestErr = e; best = k; } }
   let visible = true, running = false, last = performance.now(), t0 = last, travel = best, speed = 0.55, disperse = 0;
   new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible && !running) loop(); }, { threshold: 0 }).observe(opening);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && visible && !running) loop(); });
@@ -426,8 +433,9 @@ function start() {
     // look a few steps down the path, so the valley's V stays centred on the name even on a bend
     const ahead = (pathX(sc - 7) - pathX(sc)) / 7;
     camera.rotation.y = -Math.atan(ahead) - mouse.tx * 0.07;
-    camera.rotation.x = -0.2 + mouse.ty * 0.03;
-    camera.position.y = 0.45 + Math.sin(t * 0.35) * 0.04;
+    const deep = Math.min(1, scrolled / 18), dk = deep * deep * (3 - 2 * deep);
+    camera.rotation.x = (small ? -0.74 : -0.68) + dk * 0.36 + mouse.ty * 0.03;
+    camera.position.y = (small ? 2.1 : 1.9) - dk * 1.2 + Math.sin(t * 0.35) * 0.04;
     camera.updateMatrixWorld();
     if (mouse.on) {
       ray.setFromCamera(new THREE.Vector2(mouse.x, mouse.y), camera);
