@@ -1,6 +1,6 @@
 {
   // Lifora public website: static files only, served by Cloudflare Workers (free plan).
-  "name": "lifora-website",
+  "name": "lifora360health",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./public",
