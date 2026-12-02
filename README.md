@@ -49,3 +49,16 @@ WhatsApp and email only for now. The WhatsApp number and email live in `src/site
 Custom domain: after the domain uses Cloudflare nameservers, open the worker, then **Settings → Domains & Routes → Add → Custom domain**, and add `lifora360health.com` and `www.lifora360health.com`.
 
 Keep the `studio` record (Lifora Studio on Vercel) as **DNS only** (grey cloud), and keep the Google Workspace MX and TXT records exactly as they are.
+
+## WebGPU effects (vgpu)
+
+`gpu/` holds WebGPU effects written with [vgpu](https://vgpu.sh) (Vercel Labs, MIT). They are **not loaded by the site yet**; the live valley runs on three.js.
+
+```bash
+npm install            # vgpu, @vgpu/wgsl loader, vite
+npm run gpu:doctor     # can this machine render WebGPU? (headless: npx vgpu install-software-renderer)
+npm run gpu:check      # validate every .wgsl shader against a real device
+npm run gpu:build      # bundle gpu/*.js into public/assets/js/gpu/
+```
+
+WebGPU isn't in every browser yet, so anything built here must keep the three.js version as a fallback.
