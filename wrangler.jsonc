@@ -1,0 +1,10 @@
+{
+  // Lifora public website: static files only, served by Cloudflare Workers (free plan).
+  "name": "lifora-website",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

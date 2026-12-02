@@ -1,0 +1,49 @@
+<!--{"title":"Contact Lifora | Take your first step","description":"Message Lifora on WhatsApp, email contact@lifora360health.com or send us a message. A doctor will explain our programs on a short call.","page":"contact"}-->
+<section class="hero" style="padding-bottom:2rem">
+  <div class="wrap stack-lg">
+    <span class="eyebrow">Contact</span>
+    <h1>Take your <em>first step.</em></h1>
+    <p class="lead">Tell us a little about yourself. We'll set up a short call where a Lifora doctor explains our programs and fees, and answers your questions.</p>
+  </div>
+</section>
+
+<section class="section-tight" style="padding-bottom:clamp(3.5rem,8vw,7rem)">
+  <div class="wrap contact-grid">
+    <div class="stack-lg">
+      <div class="channel wa">
+        <span class="k">Fastest: WhatsApp</span>
+        <div class="num">{{whatsappDisplay}}</div>
+        <p>Message us any time. Your care team replies on WhatsApp.</p>
+        <div class="btn-row"><a class="btn btn-wa" href="{{wa}}" target="_blank" rel="noopener">{{icon:wa}}Open WhatsApp</a><button class="copy" type="button" data-copy="{{whatsappDisplay}}">Copy number</button></div>
+      </div>
+      <div class="channel mail">
+        <span class="k">Email</span>
+        <div class="addr">{{email}}</div>
+        <div class="btn-row"><a class="btn btn-ghost" href="mailto:{{email}}">{{icon:mail}}Write to us</a><button class="copy" type="button" data-copy="{{email}}">Copy address</button></div>
+      </div>
+      <p class="muted" style="font-size:.95rem">Lifora works online with people anywhere in the world. For a medical emergency, call your local emergency number.</p>
+    </div>
+
+    <form class="form" id="contact-form" novalidate>
+      <div class="field full" style="gap:.2rem"><h2 style="font-size:var(--step-2)">Send us a message</h2><p class="muted" style="font-size:.95rem">All fields are needed unless marked optional.</p></div>
+      <div class="field"><label for="first_name">First name</label><input id="first_name" name="first_name" autocomplete="given-name" required><span class="err" id="first_name-err"></span></div>
+      <div class="field"><label for="last_name">Last name</label><input id="last_name" name="last_name" autocomplete="family-name" required><span class="err" id="last_name-err"></span></div>
+      <div class="field"><label for="phone">Phone (with country code)</label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+91 98765 43210" required><span class="err" id="phone-err"></span></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required><span class="err" id="email-err"></span></div>
+      <div class="field full"><label for="purpose">What would you like to talk about?</label>
+        <select id="purpose" name="purpose" required>
+          <option value="">Choose one</option>
+          <option>My own health</option>
+          <option>A family member's health</option>
+          <option>I'm a doctor or health professional</option>
+          <option>Partnership or business</option>
+          <option>Something else</option>
+        </select><span class="err" id="purpose-err"></span></div>
+      <div class="field full"><label for="message">Tell us a little more <span class="opt">(optional)</span></label><textarea id="message" name="message" placeholder="For example: I have PCOS and low energy, and I'd like to know how you can help."></textarea></div>
+      <label class="hp" aria-hidden="true">Leave this empty <input type="checkbox" name="botcheck" tabindex="-1"></label>
+      <div class="full"><button class="btn btn-wa" type="submit">Send message</button></div>
+      <div class="form-status" id="form-status" role="status" tabindex="-1" hidden></div>
+      <p class="fine">We use your details only to reply to you. We never share them.</p>
+    </form>
+  </div>
+</section>

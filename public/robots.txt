@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lifora360health.com/sitemap.xml
