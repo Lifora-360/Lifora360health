@@ -82,7 +82,7 @@ var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "asse
     if (can3d) {
       opening.classList.add("night");
       window.__liforaValleyFail = fallback;
-      var mod = document.createElement("script"); mod.type = "module"; mod.src = SCRIPT_BASE + "valley.js"; mod.onerror = fallback;
+      var mod = document.createElement("script"); mod.type = "module"; mod.src = SCRIPT_BASE + (window.__liforaValley3d || /[?&]v=3d/.test(location.search) ? "valley3d.js" : "valley.js"); mod.onerror = fallback;
       document.head.appendChild(mod);
       setTimeout(function () { if (!opening.classList.contains("ready")) fallback(); }, 15000);
     } else initGarden(canvas);
