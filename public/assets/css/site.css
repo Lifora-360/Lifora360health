@@ -286,7 +286,7 @@ body { transition: background-color 1.4s ease; }
 .opening .stage { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
 .opening .dawn { position: absolute; inset: 0; z-index: 3; background: var(--paper); opacity: 0; pointer-events: none; }
 .opening.night { height: 170vh; min-height: 0; }
-.opening.night .stage { position: sticky; inset: 0 auto auto 0; top: 0; height: 100vh; min-height: 560px; background: #041112; }
+.opening.night .stage { position: sticky; inset: 0 auto auto 0; top: 0; height: 100vh; min-height: 560px; background: #030504; }
 .opening.night canvas { opacity: 0; transition: opacity 1.6s ease; }
 .opening.night.ready canvas { opacity: 1; }
 .opening.night .stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(2,9,9,.55) 100%); }
