@@ -42,6 +42,18 @@
     }
     if (tangle) renderTangle();
     if (journeyTick) journeyTick();
+    toneAndDrift(vh);
+  }
+
+  /* the page background drifts between soft garden tones, never hard blocks */
+  var TONES = { paper: "#FBF7F0", sage: "#ECF2EC", cream: "#F5ECDD", dawn: "#F8EEE8" };
+  var toned = [].slice.call(document.querySelectorAll("[data-tone]")), curTone = null;
+  var photos = [].slice.call(document.querySelectorAll(".photo.parallax"));
+  function toneAndDrift(vh) {
+    var t = "paper";
+    for (var i = 0; i < toned.length; i++) { var r = toned[i].getBoundingClientRect(); if (r.top < vh * 0.55 && r.bottom > vh * 0.55) { t = toned[i].getAttribute("data-tone"); break; } }
+    if (t !== curTone) { curTone = t; document.body.style.backgroundColor = TONES[t] || TONES.paper; }
+    if (!reduce) photos.forEach(function (ph) { var r = ph.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return; var k = (r.top + r.height / 2 - vh / 2) / vh; ph.style.setProperty("--py", (k * -30).toFixed(1) + "px"); });
   }
   var ticking = false;
   window.addEventListener("scroll", function () { if (!ticking) { ticking = true; raf(function () { ticking = false; onScroll(); }); } }, { passive: true });
