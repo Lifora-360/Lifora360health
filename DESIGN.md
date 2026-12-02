@@ -236,7 +236,7 @@ Depth comes from light and blur, not shadows.
 ## Components
 
 ### Logo dock (the only navigation)
-A fixed, centred glass pill at the top. At rest it shows only the Lifora symbol. Tapping it opens the bar outward around the logo, revealing small uppercase Jost links (`{typography.nav}`) one after another. The glass is translucent paper on light and translucent forest on dark (`{component.logo-dock}`, `{component.logo-dock-forest}`). It hides on scroll down and returns on scroll up. No hamburger icon, no full header strip.
+A fixed, centred glass pill at the top. At rest it shows only the Lifora symbol. Tapping it opens the bar outward around the logo, revealing small uppercase Jost links (`{typography.nav}`) one after another. The glass is translucent paper on light and translucent forest on dark (`{component.logo-dock}`, `{component.logo-dock-forest}`). It stays hidden during the opening valley and appears once the opening has mostly scrolled away. No hamburger icon, no full header strip.
 
 ### Opening (home)
 A 3D night valley of glowing flowers on `{colors.forest-night}`, the emblem and wordmark centred in `{colors.on-forest}`, a thin animated scroll cue. Scrolling dissolves it through a "dawn" gradient into the page.
