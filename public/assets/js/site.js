@@ -7,19 +7,22 @@ var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "asse
   var raf = window.requestAnimationFrame.bind(window);
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
-  /* ---------- logo dock: hover or tap and four page icons pop out along its edge ---------- */
+  /* ---------- glass menu bar: the logo alone; click it and the four pages open out around it ---------- */
   var dockWrap = document.querySelector(".dock-wrap"), dock = dockWrap && dockWrap.querySelector(".dock");
-  var opening = document.querySelector(".opening"), closeT = null;
-  function setOpen(on) { if (!dockWrap) return; dockWrap.classList.toggle("open", on); dock.setAttribute("aria-expanded", on ? "true" : "false"); }
+  var opening = document.querySelector(".opening");
+  function setOpen(on) {
+    if (!dockWrap) return;
+    dockWrap.classList.toggle("open", on);
+    dock.setAttribute("aria-expanded", on ? "true" : "false");
+    dock.setAttribute("aria-label", on ? "Close the Lifora menu" : "Open the Lifora menu");
+    [].forEach.call(dockWrap.querySelectorAll(".bar a"), function (a) { a.tabIndex = on ? 0 : -1; });
+  }
   if (dockWrap) {
-    // hover only for a real mouse; touch screens open it with a tap
-    dockWrap.addEventListener("pointerenter", function (e) { if (e.pointerType !== "mouse") return; clearTimeout(closeT); setOpen(true); });
-    dockWrap.addEventListener("pointerleave", function (e) { if (e.pointerType !== "mouse") return; closeT = setTimeout(function () { setOpen(false); }, 260); });
-    dock.addEventListener("click", function () { setOpen(true); });
-    dockWrap.addEventListener("focusin", function () { setOpen(true); });
+    dock.addEventListener("click", function () { setOpen(!dockWrap.classList.contains("open")); });
     dockWrap.addEventListener("focusout", function (e) { if (!dockWrap.contains(e.relatedTarget)) setOpen(false); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dockWrap.classList.contains("open")) { setOpen(false); dock.focus(); } });
     document.addEventListener("click", function (e) { if (!dockWrap.contains(e.target)) setOpen(false); });
+    setOpen(false);
   }
 
   /* ---------- reveal ---------- */

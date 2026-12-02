@@ -1,11 +1,11 @@
 <a class="skip" href="#main">Skip to content</a>
 <div class="dock-wrap{{dockState}}">
-  <button class="dock" type="button" aria-label="Lifora pages" aria-expanded="false" aria-controls="dock-links"><img src="assets/img/emblem-dark.png" alt="" width="44" height="41"></button>
-  <nav class="dock-links" id="dock-links" aria-label="Pages">
-    <a href="index.html" style="--a:152deg;--i:0" {{cur:home}}>{{icon:dHome}}<span>Home</span></a>
-    <a href="how-it-works.html" style="--a:116deg;--i:1" {{cur:how}}>{{icon:dJourney}}<span>Journey</span></a>
-    <a href="about.html" style="--a:64deg;--i:2" {{cur:about}}>{{icon:dAbout}}<span>About</span></a>
-    <a href="contact.html" style="--a:28deg;--i:3" {{cur:contact}}>{{icon:dCall}}<span>Contact</span></a>
+  <nav class="bar" aria-label="Pages">
+    <a href="index.html" {{cur:home}}>Home</a>
+    <a href="how-it-works.html" {{cur:how}}>Journey</a>
+    <button class="dock" type="button" aria-label="Open the Lifora menu" aria-expanded="false"><img class="dk" src="assets/img/emblem-dark.png" alt="" width="44" height="41"><img class="lt" src="assets/img/emblem-light.png" alt="" width="44" height="41"></button>
+    <a href="about.html" {{cur:about}}>About</a>
+    <a href="contact.html" {{cur:contact}}>Contact</a>
   </nav>
 </div>
 <main id="main">
