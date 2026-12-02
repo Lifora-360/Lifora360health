@@ -1,179 +1,178 @@
-/* Lifora site behaviour: nav, reveals, scroll-drawn journey, contact form. No libraries. */
+/* Lifora: logo menu, opening garden, drifting problems, scroll-drawn journey. No libraries. */
 (function () {
   "use strict";
-  var doc = document.documentElement;
-  doc.classList.add("js");
+  document.documentElement.classList.add("js");
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var CFG = window.LIFORA || {};
+  var raf = window.requestAnimationFrame.bind(window);
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
-  /* header shadow + mobile menu */
-  var header = document.querySelector(".site-header");
-  var onScroll = function () { if (header) header.classList.toggle("scrolled", window.scrollY > 8); };
-  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
-  var toggle = document.querySelector(".nav-toggle"), links = document.getElementById("nav-links");
-  if (toggle && links) toggle.addEventListener("click", function () {
-    var open = links.classList.toggle("open");
-    toggle.setAttribute("aria-expanded", open ? "true" : "false");
-  });
+  /* ---------- logo dock + menu ---------- */
+  var dock = document.querySelector(".dock"), menu = document.getElementById("menu"), hint = document.querySelector(".dock-hint");
+  var opening = document.querySelector(".opening");
+  function openMenu() { menu.hidden = false; menu.classList.remove("open"); void menu.offsetWidth; menu.classList.add("open"); dock.setAttribute("aria-expanded", "true"); document.body.style.overflow = "hidden"; var f = menu.querySelector("a,button"); if (f) f.focus(); }
+  function closeMenu() { menu.hidden = true; dock.setAttribute("aria-expanded", "false"); document.body.style.overflow = ""; dock.focus(); }
+  if (dock && menu) {
+    dock.addEventListener("click", openMenu);
+    menu.querySelector(".menu-close").addEventListener("click", closeMenu);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) closeMenu(); });
+  }
+  if (hint) setTimeout(function () { hint.classList.add("gone"); }, 6000);
 
-  /* reveal on scroll (anything already on screen shows at once) */
+  /* ---------- reveal ---------- */
   var reveals = [].slice.call(document.querySelectorAll(".reveal"));
   if (!reduce && "IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-    }, { rootMargin: "0px 0px -8% 0px" });
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -10% 0px" });
     reveals.forEach(function (el) { io.observe(el); });
   } else reveals.forEach(function (el) { el.classList.add("in"); });
 
-  /* copy buttons */
-  document.querySelectorAll("[data-copy]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var t = b.getAttribute("data-copy"), label = b.textContent;
-      var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = label; }, 1600); };
-      if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () {});
+  /* ---------- scroll-driven pieces ---------- */
+  var mark = opening && opening.querySelector(".mark"), cue = opening && opening.querySelector(".scroll-cue");
+  var tangle = document.querySelector(".tangle"), words = [], tangleCopy = [];
+  if (tangle) initTangle();
+  var journeyTick = null;
+  var journey = document.querySelector(".journey"); if (journey) journeyTick = initJourney(journey);
+
+  function onScroll() {
+    var vh = window.innerHeight, y = window.scrollY;
+    if (opening) {
+      var p = clamp(y / (vh * 0.55), 0, 1);
+      if (!reduce) { mark.style.opacity = (1 - p * 1.25).toFixed(3); mark.style.transform = "translateY(" + (-p * 70).toFixed(1) + "px) scale(" + (1 - p * 0.12).toFixed(3) + ")"; }
+      if (cue) cue.style.opacity = (1 - p * 3).toFixed(2);
+      if (dock) dock.classList.toggle("hidden", p < 0.75);
+    }
+    if (tangle) renderTangle();
+    if (journeyTick) journeyTick();
+  }
+  var ticking = false;
+  window.addEventListener("scroll", function () { if (!ticking) { ticking = true; raf(function () { ticking = false; onScroll(); }); } }, { passive: true });
+  window.addEventListener("resize", function () { if (tangle) layoutTangle(); onScroll(); });
+
+  /* ---------- opening garden: line-drawn stems grow up from the ground ---------- */
+  var canvas = document.querySelector(".opening canvas");
+  if (canvas) initGarden(canvas);
+
+  function initGarden(cv) {
+    var ctx = cv.getContext("2d"), W, H, dpr, plants = [], t0 = performance.now();
+    var greens = ["#1F7A5C", "#2E9469", "#4FAE7C", "#0B5550", "#7DC69A"];
+    var seed = 11; var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    function build() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      plants = []; seed = 11;
+      var n = Math.round(clamp(W / 26, 18, 60));
+      for (var i = 0; i < n; i++) {
+        var x = rnd() * W, centre = Math.abs(x - W / 2) / (W / 2); // 0 centre .. 1 edge
+        var h = H * (0.12 + 0.5 * Math.pow(centre, 1.3) * (0.55 + rnd() * 0.6));
+        plants.push({ x: x, h: h, lean: (rnd() - 0.5) * 0.5 + (x < W / 2 ? -0.12 : 0.12), c: greens[i % greens.length], w: 1 + rnd() * 1.6, delay: rnd() * 0.9, sway: rnd() * 6.28, leaves: 2 + Math.floor(rnd() * 4), bloom: rnd() < 0.28 ? (rnd() < 0.5 ? "#D9A13A" : "#D9779A") : null });
+      }
+    }
+    function point(pl, s, time) {
+      var sw = Math.sin(time * 0.0008 + pl.sway) * 0.03 * s * s;
+      var bend = (pl.lean + sw) * pl.h;
+      return { x: pl.x + bend * s * s, y: H - pl.h * s };
+    }
+    function draw(time) {
+      ctx.clearRect(0, 0, W, H);
+      var g = reduce ? 1 : clamp((time - t0) / 2600, 0, 1);
+      plants.forEach(function (pl) {
+        var grow = clamp((g - pl.delay * 0.35) / 0.65, 0, 1); grow = 1 - Math.pow(1 - grow, 3);
+        if (grow <= 0) return;
+        ctx.strokeStyle = pl.c; ctx.globalAlpha = 0.55; ctx.lineWidth = pl.w; ctx.lineCap = "round";
+        ctx.beginPath(); var steps = 24;
+        for (var k = 0; k <= steps * grow; k++) { var q = point(pl, k / steps, time); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
+        ctx.stroke();
+        for (var l = 1; l <= pl.leaves; l++) {
+          var s = l / (pl.leaves + 1); if (s > grow) break;
+          var p = point(pl, s, time), side = l % 2 ? 1 : -1, len = (8 + pl.h * 0.05) * Math.min(1, (grow - s) * 4);
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(side * 0.9 - 0.2 + pl.lean); ctx.fillStyle = pl.c; ctx.globalAlpha = 0.28;
+          ctx.beginPath(); ctx.ellipse(side * len * 0.55, 0, len * 0.6, len * 0.22, 0, 0, 6.283); ctx.fill(); ctx.restore();
+        }
+        if (pl.bloom && grow > 0.97) {
+          var tip = point(pl, 1, time); ctx.fillStyle = pl.bloom; ctx.globalAlpha = 0.85;
+          for (var f = 0; f < 5; f++) { ctx.save(); ctx.translate(tip.x, tip.y); ctx.rotate(f * 1.2566); ctx.beginPath(); ctx.ellipse(0, -4.5, 2.6, 4.5, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
+          ctx.fillStyle = "#063F3C"; ctx.beginPath(); ctx.arc(tip.x, tip.y, 1.6, 0, 6.283); ctx.fill();
+        }
+      });
+      ctx.globalAlpha = 1;
+      if (!reduce && opening.getBoundingClientRect().bottom > 0) raf(draw); else if (!reduce) waiting = true;
+    }
+    var waiting = false;
+    window.addEventListener("scroll", function () { if (waiting && opening.getBoundingClientRect().bottom > 0) { waiting = false; raf(draw); } }, { passive: true });
+    build(); raf(draw);
+    window.addEventListener("resize", function () { build(); if (reduce) draw(0); });
+  }
+
+  /* ---------- problems drift in and gather around one sentence ---------- */
+  function initTangle() {
+    var box = tangle.querySelector(".tangle-words");
+    var list = (box.getAttribute("data-words") || "").split("|");
+    var seed = 5; var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    list.forEach(function (w, i) {
+      var s = document.createElement("span"); s.textContent = w; s.setAttribute("aria-hidden", "true");
+      s.style.fontSize = (1.1 + rnd() * 1.5).toFixed(2) + "rem"; box.appendChild(s);
+      words.push({ el: s, a: (i / list.length) * 6.283 + (rnd() - 0.5) * 0.35, r: 0.82 + rnd() * 0.3, sx: rnd(), sy: rnd(), d: rnd() * 0.2 });
     });
-  });
+    tangleCopy = [].slice.call(tangle.querySelectorAll("[data-from]"));
+    layoutTangle();
+  }
+  var TW, TH;
+  function layoutTangle() { TW = window.innerWidth; TH = window.innerHeight; renderTangle(); }
+  function renderTangle() {
+    var r = tangle.getBoundingClientRect(), total = r.height - TH;
+    var p = reduce ? 1 : clamp(-r.top / Math.max(1, total), 0, 1);
+    var rx = Math.min(TW * 0.4, 560), ry = Math.min(TH * 0.36, 330);
+    words.forEach(function (w) {
+      var k = clamp((p - w.d) / 0.55, 0, 1); k = 1 - Math.pow(1 - k, 3);
+      var sx = (w.sx - 0.5) * TW * 1.6, sy = (w.sy - 0.5) * TH * 1.5;
+      var ex = Math.cos(w.a) * rx * w.r, ey = Math.sin(w.a) * ry * w.r;
+      var x = sx + (ex - sx) * k, y = sy + (ey - sy) * k;
+      w.el.style.transform = "translate(-50%,-50%) translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+      w.el.style.opacity = (0.25 + 0.6 * k).toFixed(2);
+    });
+    tangleCopy.forEach(function (c) { c.style.opacity = p >= parseFloat(c.getAttribute("data-from")) ? 1 : 0; });
+  }
 
-  /* ---------- journey: draws itself left to right as you scroll ----------
-     Works with any SVG dropped in at assets/img/journey.svg (lines draw, shapes fade in),
-     or a PNG/JPG (revealed with a wipe). Set data-src on .journey-art to swap files. */
-  var journey = document.querySelector(".journey");
-  if (journey) initJourney(journey);
-
+  /* ---------- journey: any SVG draws itself left to right; a PNG is revealed with a wipe ---------- */
   function initJourney(root) {
     var art = root.querySelector(".journey-art"), stage = root.querySelector(".journey-stage");
-    var src = art.getAttribute("data-src");
-    var bar = root.querySelector(".journey-progress i");
-    var caps = [].slice.call(root.querySelectorAll("[data-at]"));
-    var capBox = root.querySelector(".journey-caption");
-    var items = [], W = 1, mode = "img", lastP = -1;
-
+    var src = art.getAttribute("data-src"), bar = root.querySelector(".journey-progress i");
+    var caps = [].slice.call(root.querySelectorAll("[data-at]")), capP = root.querySelector(".journey-caption p");
+    var items = [], mode = "img", lastP = -1, cur = null;
     if (reduce) root.classList.add("static");
-
     if (/\.svg($|\?)/i.test(src) && window.fetch) {
       fetch(src).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (txt) {
-        art.innerHTML = txt;
-        var svg = art.querySelector("svg"); if (!svg) throw 0;
-        mode = "svg"; prepSvg(svg); tick();
-      }).catch(function () { useImg(); });
+        art.innerHTML = txt; var svg = art.querySelector("svg"); if (!svg) throw 0; mode = "svg"; prep(svg); lastP = -1; tick();
+      }).catch(useImg);
     } else useImg();
-
-    function useImg() {
-      art.innerHTML = '<img src="' + src + '" alt="' + (art.getAttribute("data-alt") || "") + '">';
-      mode = "img"; tick();
-    }
-
-    function prepSvg(svg) {
-      var vb = svg.viewBox && svg.viewBox.baseVal; W = vb && vb.width ? vb.width : 1;
-      var x0 = vb ? vb.x : 0;
+    function useImg() { art.innerHTML = '<img src="' + src + '" alt="' + (art.getAttribute("data-alt") || "") + '">'; mode = "img"; lastP = -1; tick(); }
+    function prep(svg) {
+      var vb = svg.viewBox && svg.viewBox.baseVal, W = vb && vb.width ? vb.width : 1, x0 = vb ? vb.x : 0;
       svg.querySelectorAll("path, line, polyline, circle, ellipse, rect, polygon, text, use, image").forEach(function (el) {
         var bb; try { bb = el.getBBox(); } catch (e) { return; }
-        var stroke = el.getAttribute("stroke") || getComputedStyle(el).stroke;
-        var fill = el.getAttribute("fill") || getComputedStyle(el).fill;
-        var drawable = stroke && stroke !== "none" && (fill === "none" || !fill) && typeof el.getTotalLength === "function";
-        var it = { el: el, a: (bb.x - x0) / W, b: (bb.x + bb.width - x0) / W, draw: drawable };
-        if (drawable) {
-          var L = 0; try { L = el.getTotalLength(); } catch (e) {}
-          if (!L) it.draw = false; else { it.len = L; el.style.strokeDasharray = L + " " + L; }
-        }
+        var stroke = el.getAttribute("stroke") || getComputedStyle(el).stroke, fill = el.getAttribute("fill") || getComputedStyle(el).fill;
+        var it = { el: el, a: (bb.x - x0) / W, b: (bb.x + bb.width - x0) / W, draw: stroke && stroke !== "none" && fill === "none" && typeof el.getTotalLength === "function" };
+        if (it.draw) { var L = 0; try { L = el.getTotalLength(); } catch (e) {} if (!L) it.draw = false; else { it.len = L; el.style.strokeDasharray = L + " " + L; } }
         if (!it.draw) el.style.transition = "opacity .45s ease";
         items.push(it);
       });
     }
-
-    function progress() {
-      if (root.classList.contains("static")) return 1;
-      var r = root.getBoundingClientRect(), vh = window.innerHeight;
-      var total = r.height - vh * 0.85;
-      return Math.max(0, Math.min(1, (-r.top + vh * 0.1) / Math.max(1, total)));
-    }
-
-    function render(p) {
-      // drawing finishes a little before the end so the whole picture rests on screen
-      var d = Math.min(1, p / 0.86);
-      if (mode === "svg") {
-        for (var i = 0; i < items.length; i++) {
-          var it = items[i], span = Math.max(0.02, it.b - it.a), f = Math.max(0, Math.min(1, (d * 1.04 - it.a) / span));
-          if (it.draw) it.el.style.strokeDashoffset = (it.len * (1 - f)).toFixed(1);
-          else it.el.style.opacity = d >= it.a + Math.min(span, 0.04) * 0.5 ? 1 : 0;
-        }
-      } else {
-        var img = art.querySelector("img");
-        if (img) img.style.clipPath = "inset(0 " + ((1 - d) * 100).toFixed(2) + "% 0 0)";
-      }
-      // pan on narrow screens, keeping the drawing tip in view
-      var over = art.scrollWidth - stage.clientWidth;
-      if (over > 0 && !root.classList.contains("static")) art.style.transform = "translateX(" + (-over * Math.min(1, d)).toFixed(1) + "px)";
-      else art.style.transform = "";
-      if (bar) bar.style.width = (p * 100).toFixed(1) + "%";
-      var cur = caps[0];
-      caps.forEach(function (c) { if (d >= parseFloat(c.getAttribute("data-at"))) cur = c; });
-      if (capBox && cur && capBox.getAttribute("data-cur") !== cur.id) {
-        capBox.setAttribute("data-cur", cur.id);
-        capBox.querySelector(".k").textContent = cur.getAttribute("data-k");
-        capBox.querySelector("p").textContent = cur.textContent;
-      }
-    }
-
     function tick() {
-      var p = progress();
-      if (Math.abs(p - lastP) > 0.0005) { lastP = p; render(p); }
+      var r = root.getBoundingClientRect(), vh = window.innerHeight;
+      var p = root.classList.contains("static") ? 1 : clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
+      if (Math.abs(p - lastP) < 0.0005) return; lastP = p;
+      var d = Math.min(1, p / 0.86);
+      if (mode === "svg") items.forEach(function (it) {
+        var span = Math.max(0.02, it.b - it.a), f = clamp((d * 1.04 - it.a) / span, 0, 1);
+        if (it.draw) it.el.style.strokeDashoffset = (it.len * (1 - f)).toFixed(1); else it.el.style.opacity = d >= it.a + Math.min(span, 0.04) * 0.5 ? 1 : 0;
+      }); else { var img = art.querySelector("img"); if (img) img.style.clipPath = "inset(0 " + ((1 - d) * 100).toFixed(2) + "% 0 0)"; }
+      var over = art.scrollWidth - stage.clientWidth;
+      art.style.transform = over > 0 && !root.classList.contains("static") ? "translateX(" + (-over * d).toFixed(1) + "px)" : "";
+      if (bar) bar.style.width = (p * 100).toFixed(1) + "%";
+      var c = caps[0]; caps.forEach(function (x) { if (d >= parseFloat(x.getAttribute("data-at"))) c = x; });
+      if (c && c !== cur) { cur = c; capP.style.opacity = 0; setTimeout(function () { capP.textContent = c.textContent; capP.style.opacity = 1; }, 180); }
     }
-    window.addEventListener("scroll", function () { window.requestAnimationFrame(tick); }, { passive: true });
-    window.addEventListener("resize", function () { lastP = -1; tick(); });
+    return tick;
   }
 
-  /* ---------- contact form ---------- */
-  var form = document.getElementById("contact-form");
-  if (form) initForm(form);
-
-  function initForm(f) {
-    var status = document.getElementById("form-status");
-    var say = function (cls, msg) { status.hidden = false; status.className = "form-status " + cls; status.textContent = msg; status.focus && status.focus(); };
-    var rules = {
-      first_name: function (v) { return v.trim() ? "" : "Please enter your first name."; },
-      last_name: function (v) { return v.trim() ? "" : "Please enter your last name."; },
-      phone: function (v) { return /^[+()\d\s-]{7,20}$/.test(v.trim()) ? "" : "Please enter a phone number with country code, for example +91 98765 43210."; },
-      email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? "" : "Please enter an email address like name@example.com."; },
-      purpose: function (v) { return v ? "" : "Please choose what you'd like to talk about."; }
-    };
-    function check(name) {
-      var el = f.elements[name], msg = rules[name](el.value), err = document.getElementById(name + "-err");
-      el.setAttribute("aria-invalid", msg ? "true" : "false"); if (err) err.textContent = msg; return !msg;
-    }
-    Object.keys(rules).forEach(function (n) { f.elements[n].addEventListener("blur", function () { check(n); }); });
-
-    f.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var ok = Object.keys(rules).map(check).every(Boolean);
-      if (!ok) { var bad = f.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
-      if (f.elements.botcheck && f.elements.botcheck.checked) return;
-      var data = {};
-      ["first_name", "last_name", "phone", "email", "purpose", "message"].forEach(function (n) { data[n] = (f.elements[n].value || "").trim(); });
-      var btn = f.querySelector("button[type=submit]"), label = btn.textContent;
-
-      if (!CFG.web3formsKey) {
-        // Form service not connected yet: hand the details to the visitor's email app instead.
-        var body = "Name: " + data.first_name + " " + data.last_name + "\nPhone: " + data.phone + "\nEmail: " + data.email + "\nPurpose: " + data.purpose + (data.message ? "\n\n" + data.message : "");
-        window.location.href = "mailto:" + CFG.email + "?subject=" + encodeURIComponent("Website enquiry: " + data.purpose) + "&body=" + encodeURIComponent(body);
-        say("ok", "Your email app should open with your details filled in. Press send there, or message us on WhatsApp at " + CFG.whatsappDisplay + ".");
-        return;
-      }
-      btn.disabled = true; btn.textContent = "Sending…";
-      var payload = Object.assign({
-        access_key: CFG.web3formsKey,
-        subject: "Website enquiry: " + data.purpose + " (" + data.first_name + " " + data.last_name + ")",
-        from_name: "Lifora website",
-        replyto: data.email
-      }, data);
-      fetch("https://api.web3forms.com/submit", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(payload) })
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.success, j: j }; }); })
-        .then(function (res) {
-          if (res.ok) { f.reset(); say("ok", "Thank you, " + data.first_name + ". We have your message and will get back to you soon. For a quicker reply, message us on WhatsApp."); }
-          else throw 0;
-        })
-        .catch(function () { say("bad", "Your message didn't send. Please try again, or write to " + CFG.email + " or WhatsApp " + CFG.whatsappDisplay + "."); })
-        .then(function () { btn.disabled = false; btn.textContent = label; });
-    });
-  }
+  onScroll();
 })();
