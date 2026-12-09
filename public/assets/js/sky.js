@@ -275,7 +275,7 @@ export function createSky(stage, small) {
     g.font = `400 ${fig.fs}px ${font}`; g.textBaseline = "alphabetic"; g.textAlign = "center";
     N.forEach((s, i) => {
       const p = pos[i], a = p.show * (1 - range(p.m, 0.02, 0.35)); if (a <= 0.01) return;
-      g.globalAlpha = a * 0.85; g.fillStyle = "#E9E1CF"; g.fillText(s.name, p.x, p.y - fig.fs * 0.75);
+      g.globalAlpha = a * 0.85; g.fillStyle = "#F3F1EC"; g.fillText(s.name, p.x, p.y - fig.fs * 0.75);
     });
     g.textAlign = "start";
     g.globalAlpha = 1;

@@ -61,7 +61,7 @@ export function createNameFx(stage, els) {
         const y = a1 * a1 * q.sy + 2 * a1 * e * q.cy + e * e * q.ty;
         // a petal of flower colour that pales to the colour of the type as it lands
         g.globalAlpha = Math.min(1, u * 3) * (1 - clamp((p - 0.9) / 0.1, 0, 1)) * fade;
-        g.fillStyle = e > 0.85 ? "#F5EFE2" : q.col;
+        g.fillStyle = e > 0.85 ? "#F3F1EC" : q.col;
         const s = q.size * (1.6 - e * 0.8);
         g.beginPath(); g.ellipse(x, y, s, s * 0.6, q.rot + (1 - e) * 4, 0, 6.283); g.fill();
       }
