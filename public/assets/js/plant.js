@@ -22,6 +22,7 @@ function canvas(w, h) { const c = document.createElement("canvas"); c.width = w;
 
 // a leaf of dark glass: a near-black body (map), its relief (bump), and the light drawn into it (emissive):
 // a bright margin, a bright midrib, branching veins and a fine net. u runs up the canvas from the stalk to the tip.
+const m2 = (j) => j % 2 === 0;
 function leafTextures(seed, small) {
   const r = rng(seed), W = small ? 256 : 384, H = W * 2, mid = W / 2;
   const [cA, a] = canvas(W, H), [cB, b] = canvas(W, H), [cE, e] = canvas(W, H);
@@ -32,36 +33,53 @@ function leafTextures(seed, small) {
   e.fillStyle = "#000"; e.fillRect(0, 0, W, H);
   a.lineCap = b.lineCap = e.lineCap = "round";
   // a fine branching net between the veins
-  for (let k = 0; k < (small ? 350 : 650); k++) {
+  for (let k = 0; k < (small ? 120 : 220); k++) {
     let x = r() * W, y = r() * H; const st = W * 0.025;
     e.strokeStyle = `rgba(200,220,255,${0.08 + r() * 0.1})`; e.lineWidth = 0.8; b.strokeStyle = "rgba(255,255,255,0.18)"; b.lineWidth = 1;
     e.beginPath(); b.beginPath(); e.moveTo(x, y); b.moveTo(x, y);
     for (let s = 0; s < 3; s++) { const an = r() * 6.283; x += Math.cos(an) * st; y += Math.sin(an) * st; e.lineTo(x, y); b.lineTo(x, y); }
     e.stroke(); b.stroke();
   }
-  // arching side veins: each leaves the midrib, sweeps out and curves up towards the tip, running
-  // nearly parallel to the margin, with two finer veins branching off it. drawn in leaf space
-  // (v across from -1 to 1, u along from stalk to tip), so they follow the outline of the blade
+  // veins drawn in leaf space (v across from -1 to 1, u along from stalk to tip), so they follow the blade.
+  // five main veins a side, as bright as the midrib, each sweeping out and up; finer veins branch off
+  // them towards the margin, and the lowest pair curves down into the base so no corner is left empty
   const P = (u, v) => [mid + v * mid * 0.985, H * (1 - u)];
   const stroke = (pts, w, alpha) => {
-    for (const [c, col, lw] of [[e, `rgba(232,242,255,${alpha})`, w], [b, "rgba(40,40,40,0.7)", w * 1.7]]) {
+    for (const [c, col, lw] of [[e, `rgba(236,244,255,${alpha})`, w], [b, "rgba(40,40,40,0.7)", w * 1.7]]) {
       c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); pts.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.stroke();
     }
   };
-  const nl = 13;
-  for (const side of [-1, 1]) for (let k = 0; k < nl; k++) {
-    const u0 = 0.04 + (k / nl) * 0.78 + (r() - 0.5) * 0.015, span = (1 - u0) * 0.58, pts = [];
-    for (let s = 0; s <= 28; s++) { const f = s / 28; pts.push(P(Math.min(u0 + Math.pow(f, 0.82) * span, 0.99), side * Math.pow(f, 0.75) * 0.95)); }
-    stroke(pts, W * (0.0075 - k * 0.0003), 0.85 - k * 0.025);
-    if (k < nl - 1) for (let sb = 0; sb < 2; sb++) {
-      const fb = 0.35 + sb * 0.3, ub = u0 + Math.pow(fb, 0.82) * span, vb = Math.pow(fb, 0.75) * 0.95, sp = [];
-      for (let m = 0; m <= 10; m++) { const mf = m / 10; sp.push(P(Math.min(ub + mf * 0.11, 0.98), side * Math.min(vb + mf * 0.22, 0.97))); }
-      stroke(sp, W * 0.0035, 0.5);
+  const curveOf = (u0, span, reach, bend, n) => { const pts = []; for (let s = 0; s <= n; s++) { const f = s / n; pts.push([Math.min(u0 + Math.pow(f, bend) * span, 0.99), Math.pow(f, 0.62) * reach]); } return pts; };
+  const MAIN = [[0.03, 0.2, 0.93, 1.6], [0.14, 0.3, 0.94, 1.35], [0.28, 0.32, 0.93, 1.2], [0.43, 0.3, 0.9, 1.1], [0.58, 0.26, 0.86, 1.0]];
+  for (const side of [-1, 1]) {
+    MAIN.forEach(([u0, span, reach, bend], k) => {
+      const c = curveOf(u0 + (r() - 0.5) * 0.01, span, reach, bend, 32);
+      stroke(c.map(([u, v]) => P(u, side * v)), W * 0.012, 0.95);
+      // finer veins leave the main vein outward and upward, a few more along its length
+      for (let j = 1; j <= 4; j++) {
+        const f = j / 5.2, [ub, vb] = c[Math.round(f * 32)], sp = [];
+        const du = 0.05 + (1 - f) * 0.07, dv = (0.95 - vb) * 0.9;
+        for (let m = 0; m <= 10; m++) { const mf = m / 10; sp.push(P(Math.min(ub + Math.pow(mf, 1.3) * du, 0.98), side * Math.min(vb + Math.pow(mf, 0.7) * dv, 0.97))); }
+        stroke(sp, W * 0.005, 0.62);
+        // and a tiny one from each of those
+        if (m2(j)) { const q = sp[5], tp = []; const qu = 1 - q[1] / H, qv = Math.abs((q[0] - mid) / (mid * 0.985)); for (let m = 0; m <= 5; m++) { const mf = m / 5; tp.push(P(Math.min(qu + mf * 0.035, 0.98), side * Math.min(qv + mf * 0.08, 0.97))); } stroke(tp, W * 0.003, 0.4); }
+      }
+      // the lowest vein also sends branches down into the corner by the stalk
+      if (k === 0) for (let j = 1; j <= 3; j++) {
+        const [ub, vb] = c[Math.round((j / 4) * 32)], sp = [];
+        for (let m = 0; m <= 8; m++) { const mf = m / 8; sp.push(P(Math.max(ub - mf * 0.03 * j * 0.6, 0.012), side * Math.min(vb + mf * (0.96 - vb) * 0.8 + mf * 0.05, 0.97))); }
+        stroke(sp, W * 0.0045, 0.6);
+      }
+    });
+    // between the main veins, a few faint ones running the same way
+    for (let k = 0; k < 4; k++) {
+      const u0 = (MAIN[k][0] + MAIN[k + 1][0]) / 2, c = curveOf(u0, MAIN[k][1] * 0.9, MAIN[k][2] * 0.8, MAIN[k][3], 24);
+      stroke(c.map(([u, v]) => P(u, side * v)), W * 0.0035, 0.32);
     }
   }
   // the midrib and the margin carry the brightest light
   for (let y = H; y > 0; y -= 2) {
-    const k = y / H, w = W * (0.006 + 0.014 * k);
+    const k = y / H, w = W * (0.012 + 0.028 * k);
     e.fillStyle = "rgba(240,246,255,0.95)"; e.fillRect(mid - w / 2, y - 2, w, 3);
     b.fillStyle = "#1a1a1a"; b.fillRect(mid - w * 0.8, y - 2, w * 1.6, 3);
   }

@@ -105,6 +105,8 @@ function start() {
       vec3 pos = position;
       pos.xy = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * pos.xy;
       mat3 R = orient(aParams.y, aParams.z);
+      ${flower ? `// flowers turn their faces towards you rather than up to the sky
+      { float fa = 0.95 + (h4 - 0.5) * 0.5, cf = cos(fa), sf = sin(fa); R = mat3(1.0, 0.0, 0.0, 0.0, cf, sf, 0.0, -sf, cf) * R; }` : ""}
       vec3 lp = R * (pos * scale * grow * vanish * (1.0 + lift * 2.2));
       lp.x += sin(uTime * 0.9 + seed * TAU + aOffset.z) * 0.012 * max(0.0, position.y + length(position.xz)) * scale * 2.0;
       float zb = aOffset.z;
@@ -129,7 +131,7 @@ function start() {
       vFog = mix(exp(-max(0.0, -mv.z - 3.0) * 0.06) * rimFade, (1.0 - smoothstep(10.0, 18.0, -mv.z)) * smoothstep(0.6, 2.2, -mv.z) * mid, lift) * smoothstep(0.2, 0.9, -mv.z);
       vec4 p = projectionMatrix * mv;
       vec2 d = p.xy / p.w - uMouse; d.x *= uAspect;
-      vGlow = exp(-dot(d, d) / 0.05) * uMouseOn;
+      vGlow = exp(-dot(d, d) / 0.075) * uMouseOn;
       // hovering the logo parts the garden around it: whole plants slide outwards, nothing tears
       if (uPart > 0.001) {
         vec4 cp = projectionMatrix * viewMatrix * vec4(w - lp, 1.0);
@@ -162,8 +164,9 @@ function start() {
       base = mix(base, heart * (0.4 + 0.8 * vTone.x), vTone.y);` : ""}
       vec3 warm = vec3(1.0, 0.72, 0.42), cool = vec3(0.62, 0.72, 0.95);
       float spec = pow(max(dot(reflect(-L, N), V), 0.0), 18.0) * lamp * ${flower ? "0.6" : "1.0"};
-      vec3 lit = base * (cool * moon * ${flower ? "0.55" : "0.16"} + warm * lamp * ${flower ? "4.5" : "1.2"}) + warm * spec;
-      ${flower ? `lit += base * (0.1 + vGlow * 0.8);
+      vec3 lit = base * (cool * moon * ${flower ? "0.55" : "0.16"} + warm * lamp * ${flower ? "2.2" : "1.2"}) + warm * spec;
+      ${flower ? `// under the cursor each flower lights up in its own colour
+      lit += base * (0.1 + vGlow * 2.0) + vColor * vGlow * vGlow * 0.6;
       // a freed flower carries its own light
       lit = mix(lit, base * (0.75 + 0.6 * vTone.x), vLit);` : ""}
       gl_FragColor = vec4(lit * vFog, 1.0);
@@ -216,7 +219,7 @@ function start() {
   }, foliageMat));
 
   const flowers = makeFlowers(true);
-  const nFlowers = small ? 60000 : 120000;
+  const nFlowers = small ? 80000 : 160000;
   const plan = bushes.map((bu) => ({ bu, kinds: [(rnd() * flowers.length) | 0, (rnd() * flowers.length) | 0] }));
   const lists = flowers.map(() => []);
   for (let k = 0; k < nFlowers; k++) { const pl = plan[(rnd() * plan.length) | 0]; lists[pl.kinds[rnd() < 0.7 ? 0 : 1]].push(pl.bu); }
@@ -225,7 +228,7 @@ function start() {
     batch(geo, L.length, (k, off, par, col) => {
       const bu = L[k], s = surface(bu, 0.92);
       off.set([s.x, s.y + 0.03 + rnd() * 0.05, s.z], k * 3);
-      par.set([(fi === 6 ? 0.08 : 0.044) + rnd() * 0.026, rnd() * TAU, (rnd() - 0.5) * 0.5 + s.d * 0.35, rnd()], k * 4);
+      par.set([(fi === 6 ? 0.064 : 0.036) + rnd() * 0.022, rnd() * TAU, (rnd() - 0.5) * 0.5 + s.d * 0.35, rnd()], k * 4);
       const fam = bu.drift[(rnd() * bu.drift.length) | 0], v = 0.88 + rnd() * 0.22;
       col.set([Math.min(1, fam[0] * v), Math.min(1, fam[1] * v), Math.min(1, fam[2] * v)], k * 3);
     }, flowerMat);
