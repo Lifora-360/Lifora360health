@@ -98,7 +98,7 @@ function start() {
       float h3 = fract(seed * 13.31 + aOffset.x * 0.071 + aOffset.z * 0.053), h4 = fract(seed * 7.77 + aOffset.z * 0.31);
       float keep = ${flower ? `step(h1, ${KEEP.toFixed(7)})` : "0.0"};
       float lift = smoothstep(h2 * 0.35, h2 * 0.35 + 0.65, uDisperse) * keep;
-      float vanish = 1.0 - smoothstep(0.05 + h2 * 0.3, 0.45 + h2 * 0.35, uDisperse) * (1.0 - keep);
+      float vanish = 1.0 - smoothstep(0.45 + h2 * 0.2, 0.95, uDisperse) * (1.0 - keep);
       float grow = smoothstep(seed * 0.6, seed * 0.6 + 0.4, uGrow);
       // a freed flower tumbles slowly as it drifts
       float spin = lift * (uTime * (0.25 + h4 * 0.4) + seed * 6.0);
@@ -119,6 +119,10 @@ function start() {
       cloud += mat3(viewMatrix) * lp * 0.7;
       // keep the middle of the view clear for the words
       float mid = mix(1.0, 0.25 + 0.75 * smoothstep(0.12, 0.5, length(cloud.xy / vec2(spread * uAspect, spread))), lift);
+      // the garden bursts: everything is thrown outward from the middle of the view and towards you
+      float ex = pow(smoothstep(0.0, 0.85, uDisperse), 0.7);
+      vec3 dir = normalize(vec3(mv.xy / max(0.5, -mv.z) + vec2(h3 - 0.5, h4 - 0.5) * 0.6, 0.35 + h1 * 0.5));
+      mv.xyz += dir * ex * (2.0 + h2 * 7.0) * max(1.0, -mv.z * 0.35);
       mv.xyz = mix(mv.xyz, cloud, lift);
       vWorld = w; vNormal = R * normal; vColor = aColor; vTone = tone; vSeed = seed; vLit = lift;
       float rimFade = 1.0 - smoothstep(${(WIDTH * 0.62).toFixed(2)}, ${(WIDTH * 1.02).toFixed(2)}, abs(aOffset.x));
@@ -439,11 +443,6 @@ function start() {
     h1.style.opacity = (range(n, 0.86, 1) * (1 - out)).toFixed(3);
     tag.style.opacity = (range(t, 0.86, 1) * (1 - out)).toFixed(3);
     // the logo stays with you through the valley, then you pass through it as the garden breaks apart
-    const h = ease(range(u, 1.85, 2.45));
-    mark.style.transform = h > 0 ? `scale(${(1 + h * 0.5).toFixed(4)})` : "";
-    mark.style.opacity = (1 - h).toFixed(3);
-    mark.style.filter = h > 0.02 ? `blur(${(h * 8).toFixed(1)}px)` : "none";
-    mark.style.visibility = h > 0.995 ? "hidden" : "visible";
     if (cue) cue.style.opacity = (1 - range(u, 0.02, 0.12)).toFixed(2);
     beats.forEach(({ el, at }) => {
       const a = ease(range(u, at[0], at[1])) * (1 - ease(range(u, at[2], at[3])));
@@ -459,7 +458,7 @@ function start() {
   // the lamp hangs a little above wherever the cursor meets the garden
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.6), hit = new THREE.Vector3(), lampAt = new THREE.Vector3(0, -50, 0);
 
-  let slowFrames = [], thinned = 0, us = progress();
+  let slowFrames = [], thinned = 0, us = progress(), burst = progress() > 1.9 ? 1 : 0;
   let visible = true, running = false, last = performance.now(), t0 = last, travel = best, first = true;
   new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible && !running) loop(); }, { threshold: 0 }).observe(space);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && visible && !running) loop(); });
@@ -471,7 +470,14 @@ function start() {
     us += (u - us) * Math.min(1, dt * 4);
     words(u);
 
-    const dive = ease(range(us, 0.05, 2.5)), d = ease(range(us, 1.9, 2.9)), thr = range(us, 3.85, 4.8);
+    burst += clamp((us > 1.9 ? 1 : 0) - burst, -dt / 0.9, dt / 1.6);
+    const dive = ease(range(us, 0.05, 1.95)), d = ease(burst), thr = range(us, 3.85, 4.8);
+    // you pass through the logo as the garden bursts
+    { const h = ease(Math.min(1, burst * 1.5));
+      mark.style.transform = h > 0 ? `scale(${(1 + h * 0.5).toFixed(4)})` : "";
+      mark.style.opacity = (1 - h).toFixed(3);
+      mark.style.filter = h > 0.02 ? `blur(${(h * 8).toFixed(1)}px)` : "none";
+      mark.style.visibility = h > 0.995 ? "hidden" : "visible"; }
     travel += (0.12 * (1 - d * 0.7)) * dt;
     uniforms.uTime.value = t;
     uniforms.uTravel.value = travel + dive * 9;
@@ -486,7 +492,7 @@ function start() {
     drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - range(us, 4.4, 4.8));
     const inPlant = us > PLANT.start;
     // the plant is lit like a photograph: almost no bloom, except for the glowing bud at the end
-    bloom.strength = inPlant ? 0.4 + 0.4 * ease(range(us, PLANT.bud[0], PLANT.end)) : 0.6 + d * 0.1;
+    bloom.strength = inPlant ? 0.4 + 0.12 * ease(range(us, PLANT.bud[0], PLANT.end)) : 0.6 + d * 0.1;
     const glOn = us < 4.8 || (inPlant && us < PLANT.end + 0.05);
     canvas.style.opacity = (inPlant ? ease(range(us, PLANT.start, PLANT.start + 0.4)) * (1 - ease(range(us, PLANT.end - 0.25, PLANT.end))) : 1 - ease(range(us, 4.35, 4.8))).toFixed(3);
     if (inPlant) { plant.update(us, t); scenePass.scene = plant.scene; scenePass.camera = plant.camera; } else { scenePass.scene = scene; scenePass.camera = camera; }

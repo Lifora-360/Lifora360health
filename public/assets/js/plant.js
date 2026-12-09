@@ -26,7 +26,7 @@ function leafTextures(seed, small) {
   const r = rng(seed), W = small ? 256 : 384, H = W * 2, mid = W / 2;
   const [cA, a] = canvas(W, H), [cB, b] = canvas(W, H), [cE, e] = canvas(W, H);
   let g = a.createLinearGradient(0, 0, W, 0);
-  g.addColorStop(0, "#0b1017"); g.addColorStop(0.5, "#151c26"); g.addColorStop(1, "#0b1017");
+  g.addColorStop(0, "#0e141c"); g.addColorStop(0.5, "#141b24"); g.addColorStop(1, "#0e141c");
   a.fillStyle = g; a.fillRect(0, 0, W, H);
   b.fillStyle = "#7a7a7a"; b.fillRect(0, 0, W, H);
   e.fillStyle = "#000"; e.fillRect(0, 0, W, H);
@@ -48,15 +48,15 @@ function leafTextures(seed, small) {
       c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); pts.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.stroke();
     }
   };
-  const nl = 8;
+  const nl = 13;
   for (const side of [-1, 1]) for (let k = 0; k < nl; k++) {
-    const u0 = 0.06 + (k / nl) * 0.72 + (r() - 0.5) * 0.015, span = (1 - u0) * 0.58, pts = [];
+    const u0 = 0.04 + (k / nl) * 0.78 + (r() - 0.5) * 0.015, span = (1 - u0) * 0.58, pts = [];
     for (let s = 0; s <= 28; s++) { const f = s / 28; pts.push(P(Math.min(u0 + Math.pow(f, 0.82) * span, 0.99), side * Math.pow(f, 0.75) * 0.95)); }
-    stroke(pts, W * (0.009 - k * 0.0006), 0.62 - k * 0.03);
+    stroke(pts, W * (0.0075 - k * 0.0003), 0.85 - k * 0.025);
     if (k < nl - 1) for (let sb = 0; sb < 2; sb++) {
       const fb = 0.35 + sb * 0.3, ub = u0 + Math.pow(fb, 0.82) * span, vb = Math.pow(fb, 0.75) * 0.95, sp = [];
       for (let m = 0; m <= 10; m++) { const mf = m / 10; sp.push(P(Math.min(ub + mf * 0.11, 0.98), side * Math.min(vb + mf * 0.22, 0.97))); }
-      stroke(sp, W * 0.0045, 0.4);
+      stroke(sp, W * 0.0035, 0.5);
     }
   }
   // the midrib and the margin carry the brightest light
@@ -65,7 +65,10 @@ function leafTextures(seed, small) {
     e.fillStyle = "rgba(240,246,255,0.95)"; e.fillRect(mid - w / 2, y - 2, w, 3);
     b.fillStyle = "#1a1a1a"; b.fillRect(mid - w * 0.8, y - 2, w * 1.6, 3);
   }
-  for (const x of [0, W - 4]) { const gg = e.createLinearGradient(x === 0 ? 0 : W, 0, x === 0 ? 7 : W - 7, 0); gg.addColorStop(0, "rgba(245,250,255,1)"); gg.addColorStop(1, "rgba(245,250,255,0)"); e.fillStyle = gg; e.fillRect(x === 0 ? 0 : W - 7, 0, 7, H); }
+  for (const x of [0, W - 4]) { const gg = e.createLinearGradient(x === 0 ? 0 : W, 0, x === 0 ? 9 : W - 9, 0); gg.addColorStop(0, "rgba(245,250,255,1)"); gg.addColorStop(1, "rgba(245,250,255,0)"); e.fillStyle = gg; e.fillRect(x === 0 ? 0 : W - 9, 0, 9, H); }
+  // a warm amber glow along one edge towards the stalk, as if lit from the ribbon below
+  { const gw = e.createLinearGradient(0, H * 0.35, 0, H); gw.addColorStop(0, "rgba(255,140,60,0)"); gw.addColorStop(0.6, "rgba(255,140,60,0.85)"); gw.addColorStop(1, "rgba(255,140,60,0.2)");
+    e.globalCompositeOperation = "lighter"; e.fillStyle = gw; e.fillRect(0, H * 0.35, W * 0.05, H * 0.65); e.globalCompositeOperation = "source-over"; }
   const map = new THREE.CanvasTexture(cA); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const bump = new THREE.CanvasTexture(cB); bump.anisotropy = 4;
   const emi = new THREE.CanvasTexture(cE); emi.colorSpace = THREE.SRGBColorSpace; emi.anisotropy = 4;
@@ -167,7 +170,8 @@ const TRANSLUCENT = `
 
 function leafMaterial(tex, rough, shared, small) {
   const u = { uOpen: { value: 0 }, uDim: { value: 0 }, uHi: { value: 0 }, uTrans: { value: 1 }, uBackL: shared.uBackL, uBackC: shared.uBackC };
-  const m = new THREE.MeshStandardMaterial({ map: tex.map, bumpMap: tex.bump, bumpScale: small ? 1.0 : 1.4, roughnessMap: rough, roughness: 0.7, metalness: 0, side: THREE.DoubleSide, emissiveMap: tex.emi, emissive: new THREE.Color(0.85, 0.92, 1.0), emissiveIntensity: 1.8 });
+  const m = new THREE.MeshStandardMaterial({ map: tex.map, bumpMap: tex.bump, bumpScale: small ? 1.0 : 1.4, roughnessMap: rough, roughness: 0.7, metalness: 0, side: THREE.DoubleSide, emissiveMap: tex.emi, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1.5,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
@@ -187,10 +191,10 @@ function leafMaterial(tex, rough, shared, small) {
         // the underside is paler and greyer
         if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), 0.3) * vec3(1.25, 1.35, 1.1);
         diffuseColor.rgb *= 1.0 - 0.6 * uDim;`)
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance *= 1.0 - 0.7 * uDim;")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance *= emissiveColor.rgb * 2.6 * (1.0 - 0.7 * uDim);")
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + TRANSLUCENT)
       .replace("#include <opaque_fragment>", `#include <opaque_fragment>
-        gl_FragColor.rgb += vec3(0.8, 0.88, 1.0) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * (0.1 + 0.15 * uHi) * (1.0 - 0.7 * uDim);`);
+        gl_FragColor.rgb = totalEmissiveRadiance * 1.1 + vec3(0.6, 0.75, 0.9) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 5.0) * 0.04 * (1.0 + uHi) * (1.0 - 0.7 * uDim);`);
   };
   m.customProgramCacheKey = () => "lifora-leaf";
   return { m, u };
@@ -209,6 +213,19 @@ function petalMaterial(shared) {
   return m;
 }
 
+// clear glass: you see through the middle, the edges glow, a little warmer near the soil
+function clearGlass(side) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: side || THREE.FrontSide,
+    vertexShader: "varying vec3 vN, vV; varying float vY; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vY = (modelMatrix * vec4(position, 1.0)).y; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: `varying vec3 vN, vV; varying float vY;
+      void main() {
+        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.8);
+        vec3 c = mix(vec3(0.78, 0.9, 1.0), vec3(1.0, 0.6, 0.3), smoothstep(2.2, 0.1, vY) * 0.5);
+        gl_FragColor = vec4(c * (0.1 + f * 1.25), 1.0);
+      }`
+  });
+}
 // dark glass whose edges catch the light: a thin bright outline round every stem and stalk
 function rimGlass(side) {
   const m = new THREE.MeshStandardMaterial({ color: 0x020304, roughness: 0.55, metalness: 0, side: side || THREE.FrontSide });
@@ -261,7 +278,7 @@ export function createPlant(small, renderer) {
   const pts = [new THREE.Vector3(0, -0.12, 0)];
   [[0.02, 0.0, 0.0], [0.03, 0.66, 0.05], [-0.11, 1.38, -0.03], [0.1, 2.16, 0.06], [-0.08, 2.94, -0.04], [0.04, 3.6, 0.02], [-0.01, 4.12, 0]].forEach(([x, y, z]) => pts.push(new THREE.Vector3(x, y, z)));
   const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
-  const R0 = small ? 0.05 : 0.045;
+  const R0 = small ? 0.032 : 0.028;
   const stemR = (t) => {
     let r = R0 * (1.25 - 0.8 * Math.pow(t, 0.85)) * (1 + 0.25 * Math.exp(-t * 40));
     for (const a of AT) r += R0 * 0.22 * (1 - a * 0.5) * Math.exp(-Math.pow((t - a) / 0.014, 2));
@@ -269,9 +286,9 @@ export function createPlant(small, renderer) {
   };
   const cBase = lin("#5a5226"), cMid = lin("#3c6e24"), cTop = lin("#5c9c32");
   const stemCol = (t) => (t < 0.35 ? mixc(cBase, cMid, ease(t / 0.35)) : mixc(cMid, cTop, ease((t - 0.35) / 0.65)));
-  const stemMat = rimGlass();
+  const stemMat = clearGlass();
   const stemGeo = tubeGeo(curve, small ? 140 : 200, small ? 10 : 16, stemR, stemCol, 14);
-  const stem = new THREE.Mesh(stemGeo, stemMat); stem.castShadow = stem.receiveShadow = true; plant.add(stem);
+  const stem = new THREE.Mesh(stemGeo, stemMat); stem.castShadow = stem.receiveShadow = false; plant.add(stem);
   const tipCap = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), stemMat);
   plant.add(tipCap);
 
@@ -314,11 +331,12 @@ export function createPlant(small, renderer) {
 
   /* ---------- a ribbon of warm light winding up round the stem, made of fine parallel threads ---------- */
   const ribbonU = { uGrow: { value: 0 }, uTime: { value: 0 } };
-  {
+  // two narrow ribbons of fine threads, crossing as they climb close round the stem
+  for (const [ph, wk] of [[0, 1], [2.7, 0.75]]) {
     const N = 240, M = 10, pos = [], uv = [], idx = [];
     for (let i = 0; i <= N; i++) {
-      const s = i / N, t = 0.01 + s * 0.75, c = curve.getPointAt(t), ang = -0.6 + s * Math.PI * 2 * 2.35, rad = 0.37 + (0.085 - 0.37) * Math.pow(s, 0.75) + Math.sin(s * Math.PI * 3) * 0.03;
-      const w = 0.19 * (1 - s * 0.45) * Math.pow(Math.min(1, s * 12 + 0.05), 0.6) + 0.01;
+      const s = i / N, t = 0.01 + s * 0.75, c = curve.getPointAt(t), ang = -0.6 + ph + s * Math.PI * 2 * 2.35, rad = 0.2 + (0.05 - 0.2) * Math.pow(s, 0.75) + Math.sin(s * Math.PI * 3 + ph) * 0.02;
+      const w = 0.095 * wk * (1 - s * 0.45) * Math.pow(Math.min(1, s * 12 + 0.05), 0.6) + 0.01;
       const cx = c.x + Math.cos(ang) * rad, cz = c.z + Math.sin(ang) * rad;
       const tilt = 0.45 + 0.3 * Math.sin(s * 5.0);                       // the band leans and twists as it climbs
       for (let j = 0; j <= M; j++) {
@@ -349,13 +367,13 @@ export function createPlant(small, renderer) {
   const LEAVES = [];
   const texSets = [leafTextures(101, small), leafTextures(202, small), leafTextures(303, small)];
   const NU = small ? 40 : 56, NV = small ? 12 : 18;
-  const greenMat = rimGlass(THREE.DoubleSide);
+  const greenMat = clearGlass(THREE.DoubleSide);
   AT.forEach((t, i) => {
-    const side = i % 2 ? -1 : 1, len = [1.42, 1.36, 1.24, 1.16, 1.04, 0.94][i] * (small ? 0.95 : 1);
-    const shape = { wr: 0.5 + rnd() * 0.04, peak: 0.32 + rnd() * 0.13, tip: 0.6 + rnd() * 0.4, asym: (rnd() - 0.5) * 0.08, arch: 0.15 + rnd() * 0.03, fold: 0.08 + rnd() * 0.05,
+    const side = i % 2 ? -1 : 1, len = [1.6, 1.53, 1.4, 1.31, 1.17, 1.06][i] * (small ? 0.95 : 1);
+    const shape = { wr: 0.78 + rnd() * 0.05, peak: 0.32 + rnd() * 0.13, tip: 0.6 + rnd() * 0.4, asym: (rnd() - 0.5) * 0.08, arch: 0.15 + rnd() * 0.03, fold: 0.08 + rnd() * 0.05,
       cup: 0.05 + rnd() * 0.05, twist: (side > 0 ? 1 : -1) * (0.14 - i * 0.01), bend: (rnd() - 0.5) * 0.08, wobA: 0.025 + rnd() * 0.025, wobF: 6 + rnd() * 6, ph: rnd() * 6 };
     const { m, u } = leafMaterial(texSets[i % 3], rough, shared, small);
-    const leaf = new THREE.Mesh(leafGeo(shape, NU, NV), m); leaf.castShadow = leaf.receiveShadow = true;
+    const leaf = new THREE.Mesh(leafGeo(shape, NU, NV), m); leaf.castShadow = false; leaf.receiveShadow = false;
     // where it points: out to its side, raised, turned a little towards the viewer, blade rolled to face us
     const holder = new THREE.Group(), swing = new THREE.Group();
     const yaw = side > 0 ? -0.35 - rnd() * 0.25 : Math.PI + 0.35 + rnd() * 0.25;
@@ -366,14 +384,14 @@ export function createPlant(small, renderer) {
     const end = node.clone().addScaledVector(flat, plen * 0.85).add(new THREE.Vector3(0, plen * 0.55, 0));
     const pc = new THREE.CatmullRomCurve3([node.clone(), node.clone().addScaledVector(flat, plen * 0.2).add(new THREE.Vector3(0, plen * 0.3, 0)), end.clone().addScaledVector(out, -plen * 0.18), end]);
     const pr = R0 * 0.42;
-    const stalk = new THREE.Mesh(tubeGeo(pc, 16, small ? 6 : 8, (k) => pr * (1.25 - k * 0.45), () => cMid, 2), stemMat); stalk.castShadow = true;
+    const stalk = new THREE.Mesh(tubeGeo(pc, 16, small ? 6 : 8, (k) => pr * (1.25 - k * 0.45), () => cMid, 2), stemMat); stalk.castShadow = false;
     plant.add(stalk);
     holder.position.copy(end);
     leaf.scale.setScalar(len);
     swing.add(leaf); holder.add(swing); plant.add(holder);
     // a small bud waiting in the angle between stalk and stem
     const ax = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), greenMat);
-    ax.scale.set(0.022, 0.045, 0.022); ax.position.copy(node).addScaledVector(flat, R0 * 0.9).add(new THREE.Vector3(0, R0 * 1.2, 0)); ax.rotation.z = -flat.x * 0.5;
+    ax.scale.set(0.012, 0.03, 0.012); ax.position.copy(node).addScaledVector(flat, R0 * 0.9).add(new THREE.Vector3(0, R0 * 1.2, 0)); ax.rotation.z = -flat.x * 0.5;
     plant.add(ax);
     LEAVES.push({ t, holder, swing, leaf, u, len, side, stalk, ax, seed: rnd() * 6 });
   });
@@ -396,24 +414,44 @@ export function createPlant(small, renderer) {
     shoots.push({ stem: sm, pair, u, t: L.t });
   });
 
-  /* ---------- the bud at the crown: overlapping petals in three whorls inside green sepals ---------- */
+  /* ---------- the bud at the crown: six petals of warm amber glass round glowing stamens; it opens at the end ---------- */
   const bud = new THREE.Group();
-  const petMat = petalMaterial(shared);
+  const budU = { uGlow: { value: 1 } };
+  const petMat = new THREE.ShaderMaterial({
+    uniforms: budU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: "attribute vec2 tone; varying vec3 vN, vV; varying float vT; void main(){ vT = tone.x; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: `uniform float uGlow; varying vec3 vN, vV; varying float vT;
+      void main() {
+        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6);
+        vec3 c = mix(vec3(1.0, 0.34, 0.06), vec3(1.0, 0.7, 0.36), clamp(f * 0.7 + vT * 0.25, 0.0, 1.0));
+        gl_FragColor = vec4(c * (0.05 + f * 0.6) * uGlow, 1.0);
+      }`
+  });
+  const budPetals = [];
   {
-    const S = Shape();
     for (let w = 0; w < 2; w++) for (let k = 0; k < 3; k++) {
-      petal(S, { yaw: (k / 3) * Math.PI * 2 + w * (Math.PI / 3) + (rnd() - 0.5) * 0.08, len: 0.56 - w * 0.04, wid: 0.2 - w * 0.02, cup: 0.42 + w * 0.06, curl: 0.6 + w * 0.1,
-        lift: 1.1 + w * 0.06, round: 0.55, t0: 0.3, nu: 10, nv: 4, start: 0.03 });
+      const S = Shape();
+      petal(S, { yaw: 0, len: 0.5 - w * 0.04, wid: 0.2 - w * 0.02, cup: 0.42 + w * 0.06, curl: 0.6 + w * 0.1, lift: 0, round: 0.55, t0: 0.3, nu: 12, nv: 4, start: 0.03 });
+      const m = new THREE.Mesh(toGeometry(S), petMat);
+      const turn = new THREE.Group(), hinge = new THREE.Group();
+      turn.rotation.y = (k / 3) * Math.PI * 2 + w * (Math.PI / 3) + (rnd() - 0.5) * 0.08;
+      hinge.add(m); turn.add(hinge); bud.add(turn);
+      budPetals.push({ hinge, lift: 1.12 + w * 0.08, w });
     }
-    const g = toGeometry(S), tone = g.attributes.tone, col = new Float32Array(tone.count * 3);
-    const deep = lin("#ff6a1e"), blush = lin("#ffa24a"), cream = lin("#ffe2b0");
-    for (let k = 0; k < tone.count; k++) { const v = tone.getX(k), c = v < 0.5 ? mixc(cream, blush, v * 2) : mixc(blush, deep, (v - 0.5) * 2); col.set(c.map((v) => v * 0.35), k * 3); }
-    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    const mesh = new THREE.Mesh(g, petMat); mesh.scale.setScalar(0.72); mesh.castShadow = true; bud.add(mesh);
+    // fine stamens with bright tips, seen through the petals
+    const stamMat = new THREE.LineBasicMaterial({ color: 0xffd79a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const tipMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + 0.3, r = 0.035;
+      const pts = [new THREE.Vector3(0, 0.02, 0), new THREE.Vector3(Math.cos(a) * r, 0.16, Math.sin(a) * r), new THREE.Vector3(Math.cos(a) * r * 1.5, 0.22, Math.sin(a) * r * 1.5)];
+      bud.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), stamMat));
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), tipMat); tip.position.copy(pts[2]); bud.add(tip);
+    }
     const S2 = Shape(); for (let k = 0; k < 5; k++) petal(S2, { yaw: (k / 5) * Math.PI * 2 + 0.3, len: 0.16, wid: 0.05, cup: 0.2, curl: 0.3, lift: 0.9, round: 0.5, nu: 6, nv: 2 });
-    const sepal = new THREE.Mesh(toGeometry(S2), greenMat); sepal.scale.setScalar(0.72); bud.add(sepal);
-    const rec = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), stemMat); rec.scale.y = 0.7; bud.add(rec);
+    const sepal = new THREE.Mesh(toGeometry(S2), greenMat); sepal.scale.setScalar(0.5); bud.add(sepal);
+    const glowL = new THREE.PointLight(0xff8c2b, 0, 1.2, 2); glowL.position.y = 0.12; bud.add(glowL); bud.userData.light = glowL;
     bud.position.copy(curve.getPointAt(1)); bud.position.y -= 0.03;
+    bud.scale.setScalar(0.62);
     plant.add(bud);
   }
 
@@ -487,8 +525,12 @@ export function createPlant(small, renderer) {
     });
     // 5. the bud forms at the crown
     const b = ease(range(G, 0.76, 1));
-    bud.scale.setScalar(Math.max(0.0001, b));
-    petMat.emissiveIntensity = 0.55 + 0.08 * Math.sin(t * 1.3) + ease(range(u, PLANT.bud[0], PLANT.end)) * 1.3;
+    bud.scale.setScalar(Math.max(0.0001, b) * 0.62);
+    // at the very end it blooms: the petals fall open and the light inside brightens
+    const bloomK = ease(range(u, PLANT.bud[0] + 0.1, PLANT.end - 0.05));
+    budPetals.forEach((p) => { p.hinge.rotation.z = p.lift - bloomK * (0.75 + p.w * 0.25 * -1 + 0.2); });
+    budU.uGlow.value = 0.8 + 0.06 * Math.sin(t * 1.3) + bloomK * 0.5;
+    bud.userData.light.intensity = 0.4 + bloomK * 1.5;
     plant.rotation.y = Math.sin(t * 0.12) * 0.06 * (u < PLANT.leaves ? 1 : 0.3);
 
     if (!keys) buildKeys();
