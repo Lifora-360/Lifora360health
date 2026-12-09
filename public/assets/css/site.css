@@ -363,7 +363,7 @@ html:not(.js) .loader { display: none; }
 .space .mark.intro img { opacity: 0; }
 .space .mark.intro.emblem-in img { opacity: 1; transition: opacity 0.6s ease; }
 .space .stage-intro, .space-stage canvas.intro-canvas { position: absolute; inset: 0; z-index: 3; pointer-events: none; width: 100%; height: 100%; }
-.space .beat { position: absolute; left: 50%; top: 50%; z-index: 2; width: min(90vw, 980px); text-align: center; transform: translate(-50%, -50%); }
+.space .beat { --z: 1; position: absolute; left: 50%; top: 50%; z-index: 2; width: min(90vw, 980px); text-align: center; transform: translate(-50%, -50%) scale(var(--z)); }
 .space .beat h2 { color: #F5EFE2; font-size: clamp(2.3rem, 1.5rem + 3.4vw, 4.6rem); text-shadow: 0 2px 36px rgba(0, 0, 0, 0.85); }
 .space .beat em { color: #E9B85F; }
 .space.live .beat { opacity: 0; visibility: hidden; }
@@ -377,3 +377,25 @@ html:not(.js) .loader { display: none; }
 .space .beat.low { top: 86%; }
 .space .beat.low h2 { font-size: clamp(1.7rem, 1.2rem + 2vw, 3rem); }
 .space.still canvas.sky { display: none; }
+.space .beat.side { left: clamp(24px, 7vw, 120px); width: min(40vw, 560px); text-align: left; transform: translateY(-50%) scale(var(--z)); transform-origin: left center; }
+.space .beat.side .lead { color: rgba(245, 239, 226, 0.72); margin-top: 1.4rem; max-width: 30ch; }
+.space .beat.corner { left: clamp(24px, 7vw, 120px); top: calc(var(--dock-y) + 8px); width: auto; transform: translateY(-50%) scale(var(--z)); transform-origin: left center; }
+.space .beat.corner .label { color: #E9B85F; }
+.space .beat.leaf h3 { color: #F5EFE2; font-size: clamp(2.4rem, 1.6rem + 3vw, 4.4rem); line-height: 1; }
+.space .beat.leaf p { color: rgba(245, 239, 226, 0.75); font-size: var(--s-lead); line-height: 1.5; margin-top: 1rem; max-width: 26ch; }
+@media (max-width: 820px) {
+  .space .beat.side { left: 6vw; right: 6vw; width: auto; top: 22%; }
+  .space .beat.side h2 { font-size: clamp(2rem, 1.4rem + 3vw, 3rem); }
+  .space .beat.side .lead { font-size: 1.02rem; margin-top: 0.8rem; }
+  .space .beat.leaf { top: 20%; }
+  .space .beat.leaf h3 { font-size: 2.4rem; }
+  .space .beat.leaf p { font-size: 1rem; }
+}
+.space.still .beat.side, .space.still .beat.corner { left: auto; right: auto; width: min(90vw, 760px); text-align: center; }
+.space.still .beat .lead, .space.still .beat.leaf p { margin-inline: auto; }
+/* the loader only shows itself if the 3D scene is slow to build; on a quick device you never see it */
+.loader .lw { display: contents; }
+.loader img, .loader i { opacity: 0; }
+.loader img { animation: loader-show 0.5s ease 1.1s forwards, loader-breathe 2.4s var(--ease-in-out) 1.6s infinite; }
+.loader i { animation: loader-show 0.5s ease 1.1s forwards; }
+@keyframes loader-show { to { opacity: 1; } }

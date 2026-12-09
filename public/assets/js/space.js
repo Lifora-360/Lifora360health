@@ -11,6 +11,7 @@ import { ShaderPass } from "./vendor/postprocessing/ShaderPass.js";
 import { Shape, petal, toGeometry, makeFlowers, makeLeaves } from "./flora.js";
 import { playIntro } from "./intro.js";
 import { createSky } from "./sky.js";
+import { createPlant, PLANT } from "./plant.js";
 
 const space = document.querySelector(".space");
 const stage = space && space.querySelector(".space-stage");
@@ -21,7 +22,7 @@ const loader = document.querySelector(".loader");
 function fail() { if (window.__liforaSpaceFail) window.__liforaSpaceFail(); }
 
 /* ---------- the scroll timeline, in screen heights ---------- */
-export const END = 7.6;
+export const END = 17.2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const range = (u, a, b) => clamp((u - a) / (b - a), 0, 1);
 const ease = (x) => x * x * (3 - 2 * x);
@@ -38,7 +39,7 @@ function start() {
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
   camera.rotation.order = "YXZ";
 
-  const DEPTH = 64, WIDTH = small ? 5 : 9;
+  const DEPTH = 64, WIDTH = small ? 6.5 : 9.5;
   let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   const C = {
     violet: [0.55, 0.28, 1.0], yellow: [1.0, 0.8, 0.12], orange: [1.0, 0.4, 0.06], coral: [1.0, 0.45, 0.36], pink: [1.0, 0.36, 0.62],
@@ -56,7 +57,7 @@ function start() {
 
   // bushes fill the whole valley, the low middle as well as both walls
   const bushes = [];
-  const nBush = small ? 600 : 1200;
+  const nBush = small ? 700 : 1300;
   for (let b = 0; b < nBush; b++) {
     const x = (rnd() * 2 - 1) * WIDTH * 1.05, r = 0.5 + rnd() * 0.75, z = rnd() * DEPTH, h = 0.05 + rnd() * 0.14;
     const di = (((Math.sin(x * 0.23 + z * 0.13) + Math.sin(z * 0.29 - x * 0.11)) * 2.5 + 5) | 0) % drifts.length;
@@ -72,16 +73,16 @@ function start() {
   const uniforms = {
     uTime: { value: 0 }, uTravel: { value: 0 }, uDepth: { value: DEPTH }, uCamX: { value: 0 },
     uMouse: { value: new THREE.Vector2(9, 9) }, uMouseOn: { value: 0 }, uAspect: { value: 1 },
-    uLamp: { value: new THREE.Vector3(0, -50, 0) }, uGrow: { value: 0 }, uDisperse: { value: 0 }, uThrough: { value: 0 }
+    uLamp: { value: new THREE.Vector3(0, -50, 0) }, uGrow: { value: 0 }, uDisperse: { value: 0 }, uThrough: { value: 0 }, uPart: { value: 0 }, uPartAt: { value: new THREE.Vector2(0, 0) }
   };
   const GROUND = `
     const float TAU = 6.2831853;
     float path(float s) { float q = s / uDepth * TAU; return 1.6 * sin(q * 2.0) + 0.6 * sin(q * 3.0 + 1.0); }
     // a V: low in the middle, rising to both walls
-    float ground(float x, float zb) { float zp = zb / uDepth * TAU; return -1.1 + 0.42 * (sqrt(x * x + 0.8) - 0.9) + 0.14 * sin(zp * 3.0 + x * 0.21) + 0.08 * sin(zp * 5.0 - x * 0.37); }`;
+    float ground(float x, float zb) { float zp = zb / uDepth * TAU; return -1.1 + 0.78 * (sqrt(x * x + 0.35) - 0.59) + 0.12 * sin(zp * 3.0 + x * 0.21) + 0.07 * sin(zp * 5.0 - x * 0.37); }`;
   const vert = (flower) => `
-    uniform float uTime, uTravel, uDepth, uCamX, uMouseOn, uAspect, uGrow, uDisperse, uThrough;
-    uniform vec2 uMouse; uniform vec3 uLamp;
+    uniform float uTime, uTravel, uDepth, uCamX, uMouseOn, uAspect, uGrow, uDisperse, uThrough, uPart;
+    uniform vec2 uMouse, uPartAt; uniform vec3 uLamp;
     attribute vec3 aOffset; attribute vec4 aParams; attribute vec3 aColor; attribute vec2 tone;
     varying vec3 vColor, vWorld, vNormal; varying vec2 vTone; varying float vFog, vGlow, vSeed, vLit;
     ${GROUND}
@@ -117,10 +118,20 @@ function start() {
       float mid = mix(1.0, 0.25 + 0.75 * smoothstep(0.12, 0.5, length(cloud.xy / vec2(spread * uAspect, spread))), lift);
       mv.xyz = mix(mv.xyz, cloud, lift);
       vWorld = w; vNormal = R * normal; vColor = aColor; vTone = tone; vSeed = seed; vLit = lift;
-      vFog = mix(exp(-max(0.0, -mv.z - 3.0) * 0.06), (1.0 - smoothstep(10.0, 18.0, -mv.z)) * smoothstep(0.6, 2.2, -mv.z) * mid, lift) * smoothstep(0.2, 0.9, -mv.z);
+      float rimFade = 1.0 - smoothstep(${(WIDTH * 0.62).toFixed(2)}, ${(WIDTH * 1.02).toFixed(2)}, abs(aOffset.x));
+      vFog = mix(exp(-max(0.0, -mv.z - 3.0) * 0.06) * rimFade, (1.0 - smoothstep(10.0, 18.0, -mv.z)) * smoothstep(0.6, 2.2, -mv.z) * mid, lift) * smoothstep(0.2, 0.9, -mv.z);
       vec4 p = projectionMatrix * mv;
       vec2 d = p.xy / p.w - uMouse; d.x *= uAspect;
       vGlow = exp(-dot(d, d) / 0.05) * uMouseOn;
+      // hovering the logo parts the garden around it: whole plants slide outwards, nothing tears
+      if (uPart > 0.001) {
+        vec4 cp = projectionMatrix * viewMatrix * vec4(w - lp, 1.0);
+        vec2 rel = cp.xy / max(cp.w, 0.05) - uPartAt; rel.x *= uAspect;
+        float near = exp(-dot(rel, rel) / 0.35);
+        vec2 dir = normalize(rel + vec2(0.0001));
+        vec2 push = dir * (0.22 + seed * 0.4) * near * uPart; push.x /= uAspect;
+        p.xy += (push + vec2(0.0, near * uPart * (0.05 + seed * 0.12))) * p.w;
+      }
       gl_Position = p;
     }`;
   const frag = (flower) => `
@@ -194,7 +205,7 @@ function start() {
   }, foliageMat));
 
   const flowers = makeFlowers(true);
-  const nFlowers = small ? 28000 : 52000;
+  const nFlowers = small ? 30000 : 56000;
   const plan = bushes.map((bu) => ({ bu, kinds: [(rnd() * flowers.length) | 0, (rnd() * flowers.length) | 0] }));
   const lists = flowers.map(() => []);
   for (let k = 0; k < nFlowers; k++) { const pl = plan[(rnd() * plan.length) | 0]; lists[pl.kinds[rnd() < 0.7 ? 0 : 1]].push(pl.bu); }
@@ -250,7 +261,8 @@ function start() {
   /* ---------- lens: sharp in the middle, soft only at the very edges ---------- */
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: small ? 2 : 4 });
   const composer = new EffectComposer(renderer, rt);
-  composer.addPass(new RenderPass(scene, camera));
+  const scenePass = new RenderPass(scene, camera);
+  composer.addPass(scenePass);
   const lens = new ShaderPass({
     defines: { TAPS: small ? 20 : 32 },
     uniforms: { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uMax: { value: 12 } },
@@ -280,6 +292,7 @@ function start() {
   composer.addPass(new OutputPass());
 
   const sky = createSky(stage, small);
+  const plant = createPlant(small);
   space.style.height = (END + 1) * 100 + "vh";
 
   /* ---------- size and input ---------- */
@@ -292,6 +305,7 @@ function start() {
     lens.uniforms.uRes.value.set(w * cpr, h * cpr); lens.uniforms.uMax.value = Math.min(w, h) * cpr * (small ? 0.03 : 0.022);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     uniforms.uAspect.value = w / h;
+    if (plant) { plant.resize(w, h); plant.rebuild(); }
     dockAt = null;
   }
   resize(); window.addEventListener("resize", resize);
@@ -305,10 +319,15 @@ function start() {
   }, { passive: true });
   document.addEventListener("pointerleave", () => { mouse.on = 0; });
 
+  let partTarget = 0, part = 0;
+  const logoImg = mark.querySelector("img");
+  logoImg.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") partTarget = 1; });
+  logoImg.addEventListener("pointerleave", () => { partTarget = 0; });
+
   /* ---------- words and the logo, driven by the scroll ---------- */
   const img = mark.querySelector("img"), h1 = mark.querySelector("h1"), tag = mark.querySelector("p");
   const cue = stage.querySelector(".scroll-cue"), dockWrap = document.querySelector(".dock-wrap");
-  const beats = [].slice.call(stage.querySelectorAll(".beat")).map((el) => ({ el, at: el.getAttribute("data-in").split(",").map(Number) }));
+  const beats = [].slice.call(stage.querySelectorAll(".beat, .part")).map((el) => ({ el, at: el.getAttribute("data-in").split(",").map(Number) }));
   const progress = () => clamp(-space.getBoundingClientRect().top / vh, 0, END);
   let lastU = -1;
   function words(u) {
@@ -336,10 +355,11 @@ function start() {
     beats.forEach(({ el, at }) => {
       const a = ease(range(u, at[0], at[1])) * (1 - ease(range(u, at[2], at[3])));
       el.style.opacity = a.toFixed(3);
+      el.style.filter = a < 0.98 ? `blur(${((1 - a) * 6).toFixed(1)}px)` : "none";
+      if (el.classList.contains("part")) return;
       el.style.visibility = a > 0.001 ? "visible" : "hidden";
       const z = u < at[2] ? 0.94 + 0.06 * ease(range(u, at[0], at[1])) : 1 + 0.12 * ease(range(u, at[2], at[3]));
-      el.style.transform = `translate(-50%, -50%) scale(${z.toFixed(4)})`;
-      el.style.filter = a < 0.98 ? `blur(${((1 - a) * 6).toFixed(1)}px)` : "none";
+      el.style.setProperty("--z", z.toFixed(4));
     });
   }
 
@@ -364,12 +384,17 @@ function start() {
     uniforms.uTravel.value = travel + dive * 9;
     uniforms.uGrow.value = Math.min(1, t / 2.8);
     uniforms.uDisperse.value = d;
+    part += ((us < 1.1 ? partTarget : 0) - part) * Math.min(1, dt * 2.4);
+    uniforms.uPart.value = ease(part);
+    if (part > 0.001) { const r = img.getBoundingClientRect(), sr = stage.getBoundingClientRect(); uniforms.uPartAt.value.set(((r.left + r.width / 2 - sr.left) / sr.width) * 2 - 1, -(((r.top + r.height / 2 - sr.top) / sr.height) * 2 - 1)); }
     uniforms.uThrough.value = t * 0.15 * d + thr * thr * 26;
     terrain.visible = d < 0.55;
     drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - range(us, 4.4, 4.8));
     bloom.strength = 0.6 + d * 0.1;
-    const glOn = us < 4.8;
-    canvas.style.opacity = (1 - ease(range(us, 4.35, 4.8))).toFixed(3);
+    const inPlant = us > PLANT.start;
+    const glOn = us < 4.8 || inPlant;
+    canvas.style.opacity = (inPlant ? ease(range(us, PLANT.start, PLANT.start + 0.4)) * (1 - ease(range(us, PLANT.end - 0.25, PLANT.end))) : 1 - ease(range(us, 4.35, 4.8))).toFixed(3);
+    if (inPlant) { plant.update(us, t); scenePass.scene = plant.scene; scenePass.camera = plant.camera; } else { scenePass.scene = scene; scenePass.camera = camera; }
     sky.draw(us, t);
 
     mouse.tx += ((mouse.on ? mouse.x : 0) - mouse.tx) * Math.min(1, dt * 3);
@@ -380,8 +405,8 @@ function start() {
     uniforms.uCamX.value = pathX(sc);
     const ahead = (pathX(sc - 7) - pathX(sc)) / 7;
     camera.rotation.y = -Math.atan(ahead) * (1 - d) - mouse.tx * 0.06;
-    camera.rotation.x = (small ? -0.72 : -0.66) + dive * 0.42 + d * 0.22 + mouse.ty * 0.03;
-    camera.position.set(0, (small ? 2.1 : 1.9) - dive * 1.7 + Math.sin(t * 0.35) * 0.04, 0);
+    camera.rotation.x = (small ? -0.2 : -0.17) + dive * 0.1 + d * 0.06 + mouse.ty * 0.03;
+    camera.position.set(0, (small ? 0.75 : 0.62) - dive * 0.55 + Math.sin(t * 0.35) * 0.03, 0);
     camera.updateMatrixWorld();
     if (mouse.on) {
       ray.setFromCamera(new THREE.Vector2(mouse.x, mouse.y), camera);
