@@ -13,6 +13,7 @@ import { playIntro } from "./intro.js";
 import { createSky } from "./sky.js";
 import { createPlant, PLANT } from "./plant.js";
 import { createFinale } from "./finale.js";
+import { createNameFx } from "./namefx.js";
 
 const space = document.querySelector(".space");
 const stage = space && space.querySelector(".space-stage");
@@ -129,10 +130,14 @@ function start() {
       if (uPart > 0.001) {
         vec4 cp = projectionMatrix * viewMatrix * vec4(w - lp, 1.0);
         vec2 rel = cp.xy / max(cp.w, 0.05) - uPartAt; rel.x *= uAspect;
-        float near = 0.55 + 0.45 * exp(-dot(rel, rel) / 0.8);
+        // clear a soft circle round the logo: what was inside drifts out to its rim, the rest barely moves
+        float r = length(rel), R = 0.55;
+        float grow = max(0.0, R - r) * (0.7 + seed * 0.5) + 0.03 * smoothstep(R, R * 2.5, r) * (1.0 - smoothstep(R * 2.5, R * 4.0, r));
+        float sw = uPart * (seed - 0.5) * 0.5 * exp(-r * r / 0.5);
         vec2 dir = normalize(rel + vec2(0.0001));
-        vec2 push = dir * (0.35 + seed * 0.65) * near * uPart; push.x /= uAspect;
-        p.xy += (push + vec2(0.0, uPart * (0.04 + seed * 0.1))) * p.w;
+        dir = mat2(cos(sw), sin(sw), -sin(sw), cos(sw)) * dir;
+        vec2 push = (dir * (r + grow * uPart) - rel); push.x /= uAspect;
+        p.xy += push * p.w;
       }
       gl_Position = p;
     }`;
@@ -239,7 +244,7 @@ function start() {
         c.xy += vec2(sin(uTime * 0.12 + s * 9.0), cos(uTime * 0.1 + s * 5.0)) * 0.12 * spread;
         c.y -= (1.0 - show) * spread * 0.6;
         float a1 = uTime * (0.15 + s * 0.2) + s * 9.0, a2 = 0.9 + sin(uTime * 0.2 + s * 4.0) * 0.4;
-        vec3 p = position * (0.16 + s * 0.1) * show;
+        vec3 p = position * (0.045 + s * 0.035) * show;
         p.yz = mat2(cos(a2), sin(a2), -sin(a2), cos(a2)) * p.yz;
         p.xy = mat2(cos(a1), sin(a1), -sin(a1), cos(a1)) * p.xy;
         vC = aColor; vT = tone.x; vF = show * smoothstep(0.4, 1.5, -z);
@@ -259,6 +264,47 @@ function start() {
       ig.instanceCount = 1;
       const m = new THREE.Mesh(ig, freeMat); m.frustumCulled = false; scene.add(m);
     });
+  }
+
+  /* ---------- soft sparks of light, gathered towards the sides, for the space after the valley ---------- */
+  {
+    const n = small ? 140 : 260, a = new Float32Array(n * 4), c = new Float32Array(n * 3);
+    const warm = [[1.0, 0.75, 0.35], [1.0, 0.45, 0.7], [0.75, 0.55, 1.0], [1.0, 0.9, 0.75], [0.55, 0.7, 1.0]];
+    for (let k = 0; k < n; k++) {
+      const side = rnd() < 0.5 ? -1 : 1, x = side * (0.3 + 0.75 * Math.pow(rnd(), 0.6));
+      a.set([x, rnd() * 2 - 1, rnd(), rnd()], k * 4); c.set(warm[(rnd() * warm.length) | 0], k * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute("aP", new THREE.BufferAttribute(a, 4)); g.setAttribute("aColor", new THREE.BufferAttribute(c, 3));
+    const m = new THREE.Points(g, new THREE.ShaderMaterial({
+      uniforms: { uTime: uniforms.uTime, uShow: freeU.uShow, uThrough: uniforms.uThrough, uAspect: uniforms.uAspect, uPx: { value: 1 } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `
+        uniform float uTime, uShow, uThrough, uAspect, uPx; attribute vec4 aP; attribute vec3 aColor;
+        varying vec3 vC; varying float vA, vSoft;
+        void main() {
+          float s = aP.w, z = -(1.5 + mod(aP.z * 12.0 - uThrough * 0.5, 12.0));
+          float spread = -z * 0.466;
+          vec3 c = vec3(aP.x * spread * uAspect, aP.y * spread, z);
+          c.y += sin(uTime * 0.2 + s * 30.0) * 0.08 * spread; c.x += cos(uTime * 0.15 + s * 20.0) * 0.04 * spread;
+          float tw = 0.6 + 0.4 * sin(uTime * (0.8 + s * 1.5) + s * 40.0);
+          vC = aColor; vA = uShow * tw * smoothstep(13.5, 9.0, -z) * smoothstep(0.0, 0.6, uShow);
+          vSoft = smoothstep(4.0, 1.5, -z);                       // the nearest ones are big soft discs
+          gl_PointSize = uPx * (0.06 + s * 0.06) * (1.0 + vSoft * 3.0) / -z * 300.0;
+          gl_Position = projectionMatrix * vec4(c, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec3 vC; varying float vA, vSoft;
+        void main() {
+          float r = length(gl_PointCoord - 0.5) * 2.0;
+          float core = smoothstep(mix(0.35, 0.9, vSoft), 0.0, r), halo = smoothstep(1.0, 0.0, r) * 0.35;
+          gl_FragColor = vec4(vC * (core * 1.7 + halo) * vA * mix(1.0, 0.5, vSoft), 1.0);
+        }`
+    }));
+    m.frustumCulled = false; scene.add(m);
+    window.addEventListener("resize", () => { m.material.uniforms.uPx.value = window.innerHeight / 900; });
+    m.material.uniforms.uPx.value = window.innerHeight / 900;
   }
 
   /* ---------- loose petals drifting across the view, always ---------- */
@@ -294,8 +340,8 @@ function start() {
           if (uPart > 0.001) {
             vec4 cq = projectionMatrix * vec4(c, 1.0);
             vec2 rel = cq.xy / cq.w - uPartAt; rel.x *= uAspect;
-            float near = 0.6 + 0.4 * exp(-dot(rel, rel) / 0.8);
-            vec2 push = normalize(rel + vec2(0.0001)) * (0.45 + s * 0.7) * near * uPart; push.x /= uAspect;
+            float r = length(rel), R = 0.6;
+            vec2 push = normalize(rel + vec2(0.0001)) * max(0.0, R - r) * (0.8 + s * 0.6) * uPart; push.x /= uAspect;
             q.xy += push * q.w;
           }
           gl_Position = q;
@@ -379,6 +425,7 @@ function start() {
 
   /* ---------- words and the logo, driven by the scroll ---------- */
   const img = mark.querySelector("img"), h1 = mark.querySelector("h1"), tag = mark.querySelector("p");
+  const nameFx = createNameFx(stage, [h1, tag]);
   const cue = stage.querySelector(".scroll-cue"), dockWrap = document.querySelector(".dock-wrap");
   const beats = [].slice.call(stage.querySelectorAll(".beat, .part")).map((el) => ({ el, at: el.getAttribute("data-in").split(",").map(Number) }));
   const progress = () => clamp(-space.getBoundingClientRect().top / vh, 0, END);
@@ -386,11 +433,11 @@ function start() {
   function words(u) {
     if (Math.abs(u - lastU) < 0.0005) return; lastU = u;
     // the name opens from the middle, then the tagline settles in
-    const n = ease(range(u, 0.12, 0.8)), t = ease(range(u, 0.75, 1.3)), out = range(u, 1.55, 1.85);
-    h1.style.clipPath = `inset(-10% ${(50 - 50 * n).toFixed(2)}% -10% ${(50 - 50 * n).toFixed(2)}%)`;
-    h1.style.opacity = (Math.min(1, n * 2) * (1 - out)).toFixed(3);
-    tag.style.opacity = (t * (1 - out)).toFixed(3);
-    tag.style.transform = `translateY(${((1 - t) * 10).toFixed(1)}px)`;
+    const n = range(u, 0.08, 0.85), t = range(u, 0.8, 1.35), out = range(u, 1.55, 1.85);
+    // flower specks gather into the letters; the type itself only appears as they land
+    nameFx.draw([n, t], 1);
+    h1.style.opacity = (range(n, 0.86, 1) * (1 - out)).toFixed(3);
+    tag.style.opacity = (range(t, 0.86, 1) * (1 - out)).toFixed(3);
     // the logo stays with you through the valley, then you pass through it as the garden breaks apart
     const h = ease(range(u, 1.85, 2.45));
     mark.style.transform = h > 0 ? `scale(${(1 + h * 0.5).toFixed(4)})` : "";
@@ -436,7 +483,7 @@ function start() {
     if (part > 0.001) { const r = mark.getBoundingClientRect(), sr = stage.getBoundingClientRect(); uniforms.uPartAt.value.set(((r.left + r.width / 2 - sr.left) / sr.width) * 2 - 1, -(((r.top + r.height / 2 - sr.top) / sr.height) * 2 - 1)); }
     uniforms.uThrough.value = t * 0.15 * d + thr * thr * 26;
     terrain.visible = d < 0.55;
-    drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - d);
+    drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - range(us, 4.4, 4.8));
     bloom.strength = 0.6 + d * 0.1;
     const inPlant = us > PLANT.start;
     const glOn = us < 4.8 || (inPlant && us < PLANT.end + 0.05);
