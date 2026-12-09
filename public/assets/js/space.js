@@ -10,6 +10,7 @@ import { OutputPass } from "./vendor/postprocessing/OutputPass.js";
 import { ShaderPass } from "./vendor/postprocessing/ShaderPass.js";
 import { Shape, petal, toGeometry, makeFlowers, makeLeaves } from "./flora.js";
 import { playIntro } from "./intro.js";
+import { createSky } from "./sky.js";
 
 const space = document.querySelector(".space");
 const stage = space && space.querySelector(".space-stage");
@@ -20,7 +21,7 @@ const loader = document.querySelector(".loader");
 function fail() { if (window.__liforaSpaceFail) window.__liforaSpaceFail(); }
 
 /* ---------- the scroll timeline, in screen heights ---------- */
-export const END = 4.8;
+export const END = 7.6;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const range = (u, a, b) => clamp((u - a) / (b - a), 0, 1);
 const ease = (x) => x * x * (3 - 2 * x);
@@ -278,6 +279,9 @@ function start() {
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
+  const sky = createSky(stage, small);
+  space.style.height = (END + 1) * 100 + "vh";
+
   /* ---------- size and input ---------- */
   const cpr = small ? 1 : Math.min(dpr, 1.25);
   let vh = window.innerHeight, dockAt = null;
@@ -354,7 +358,7 @@ function start() {
     us += (u - us) * Math.min(1, dt * 4);
     words(u);
 
-    const dive = ease(range(us, 0.85, 2.5)), d = ease(range(us, 1.9, 2.9)), thr = range(us, 3.85, END);
+    const dive = ease(range(us, 0.85, 2.5)), d = ease(range(us, 1.9, 2.9)), thr = range(us, 3.85, 4.8);
     travel += (0.12 * (1 - d * 0.7)) * dt;
     uniforms.uTime.value = t;
     uniforms.uTravel.value = travel + dive * 9;
@@ -362,9 +366,11 @@ function start() {
     uniforms.uDisperse.value = d;
     uniforms.uThrough.value = t * 0.15 * d + thr * thr * 26;
     terrain.visible = d < 0.55;
-    drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - range(us, 4.4, END));
+    drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - range(us, 4.4, 4.8));
     bloom.strength = 0.6 + d * 0.1;
-    canvas.style.opacity = (1 - ease(range(us, 4.35, END))).toFixed(3);
+    const glOn = us < 4.8;
+    canvas.style.opacity = (1 - ease(range(us, 4.35, 4.8))).toFixed(3);
+    sky.draw(us, t);
 
     mouse.tx += ((mouse.on ? mouse.x : 0) - mouse.tx) * Math.min(1, dt * 3);
     mouse.ty += ((mouse.on ? mouse.y : 0) - mouse.ty) * Math.min(1, dt * 3);
@@ -382,7 +388,7 @@ function start() {
       if (ray.ray.intersectPlane(plane, hit)) { hit.y += 0.7; lampAt.lerp(hit, lampAt.y < -10 ? 1 : Math.min(1, dt * 10)); }
     }
     uniforms.uLamp.value.copy(lampAt);
-    composer.render();
+    if (glOn || first) composer.render();
     if (first) { first = false; ready(); }
     // a slower graphics card gets a lighter garden: thin every bed evenly until it runs smoothly
     if (t > 1.5 && thinned < 2 && !/[?&]full/.test(location.search)) {

@@ -373,3 +373,7 @@ html:not(.js) .loader { display: none; }
 .space.still .space-stage { height: auto; min-height: 0; padding-block: 18vh; display: flex; flex-direction: column; align-items: center; gap: 30vh; }
 .space.still canvas.gl, .space.still .scroll-cue { display: none; }
 .space.still .mark, .space.still .beat { position: relative; left: auto; top: auto; margin: 0; translate: none; transform: none; opacity: 1; visibility: visible; }
+.space canvas.sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.space .beat.low { top: 86%; }
+.space .beat.low h2 { font-size: clamp(1.7rem, 1.2rem + 2vw, 3rem); }
+.space.still canvas.sky { display: none; }
