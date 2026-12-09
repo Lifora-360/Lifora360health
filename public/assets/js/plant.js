@@ -210,7 +210,7 @@ export function createPlant(small) {
     const c = new THREE.Vector3(0.55 * L.len, -0.08 * L.len, 0).applyMatrix4(L.holder.matrixWorld);
     // look at the leaf from the front, a little above and to its outer side
     const dir = new THREE.Vector3(L.side * 0.35, 0.3, 1).normalize();
-    return { pos: c.clone().add(dir.multiplyScalar(L.len * (small ? 2.6 : 1.9))), target: c, ox: small ? 0 : 0.3, oy: small ? -0.3 : 0 };
+    return { pos: c.clone().add(dir.multiplyScalar(L.len * (small ? 2.6 : 1.9))), target: c, ox: small ? 0 : 0.3, oy: small ? -0.5 : 0 };
   }
   const budView = (k) => ({ pos: top.clone().add(new THREE.Vector3(0, 0.25 - k * 0.2, 1.6 - k * 1.58)), target: top.clone().add(new THREE.Vector3(0, 0.12, 0)), ox: 0, oy: small ? 0 : 0 });
   let keys = null;

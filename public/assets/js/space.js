@@ -12,6 +12,7 @@ import { Shape, petal, toGeometry, makeFlowers, makeLeaves } from "./flora.js";
 import { playIntro } from "./intro.js";
 import { createSky } from "./sky.js";
 import { createPlant, PLANT } from "./plant.js";
+import { createFinale } from "./finale.js";
 
 const space = document.querySelector(".space");
 const stage = space && space.querySelector(".space-stage");
@@ -22,7 +23,7 @@ const loader = document.querySelector(".loader");
 function fail() { if (window.__liforaSpaceFail) window.__liforaSpaceFail(); }
 
 /* ---------- the scroll timeline, in screen heights ---------- */
-export const END = 17.2;
+export const END = 25.2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const range = (u, a, b) => clamp((u - a) / (b - a), 0, 1);
 const ease = (x) => x * x * (3 - 2 * x);
@@ -293,6 +294,7 @@ function start() {
 
   const sky = createSky(stage, small);
   const plant = createPlant(small);
+  const finale = createFinale(stage, small);
   space.style.height = (END + 1) * 100 + "vh";
 
   /* ---------- size and input ---------- */
@@ -392,10 +394,11 @@ function start() {
     drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - range(us, 4.4, 4.8));
     bloom.strength = 0.6 + d * 0.1;
     const inPlant = us > PLANT.start;
-    const glOn = us < 4.8 || inPlant;
+    const glOn = us < 4.8 || (inPlant && us < PLANT.end + 0.05);
     canvas.style.opacity = (inPlant ? ease(range(us, PLANT.start, PLANT.start + 0.4)) * (1 - ease(range(us, PLANT.end - 0.25, PLANT.end))) : 1 - ease(range(us, 4.35, 4.8))).toFixed(3);
     if (inPlant) { plant.update(us, t); scenePass.scene = plant.scene; scenePass.camera = plant.camera; } else { scenePass.scene = scene; scenePass.camera = camera; }
     sky.draw(us, t);
+    finale.draw(us, t);
 
     mouse.tx += ((mouse.on ? mouse.x : 0) - mouse.tx) * Math.min(1, dt * 3);
     mouse.ty += ((mouse.on ? mouse.y : 0) - mouse.ty) * Math.min(1, dt * 3);

@@ -1,0 +1,146 @@
+/* Lifora home, chapter 4: four bright stars (your doctor, health coach, support team and care manager)
+   link to one star, you. Then a field of stars for the first step, and finally three bright stars,
+   left, middle and right, that lead to the other pages. Flying close to one shows a haze of its page.
+   Drawn on a 2D canvas with real links laid over it. Original work. */
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const range = (u, a, b) => clamp((u - a) / (b - a), 0, 1);
+const ease = (x) => x * x * (3 - 2 * x);
+
+export const FIN = { start: 17.05, people: 17.6, peopleOut: [19.55, 20.0], field: [19.8, 21.5], portals: 21.45, visit: 22.0, end: 25.2 };
+
+const PEOPLE = [
+  { name: "Your doctor", x: -0.95, y: -0.62 },
+  { name: "Your health coach", x: 0.9, y: -0.78 },
+  { name: "Support team", x: 1.05, y: 0.5 },
+  { name: "Your care manager", x: -0.72, y: 0.86 }
+];
+const PAGES = [
+  { href: "how-it-works.html", name: "Journey", glimpse: "The <em>journey.</em>", tint: "240,248,255", x: 0.2 },
+  { href: "about.html", name: "About us", glimpse: "How Lifora <em>began.</em>", tint: "255,248,231", x: 0.5 },
+  { href: "contact.html", name: "Contact", glimpse: "Let's <em>begin.</em>", tint: "240,255,240", x: 0.8 }
+];
+
+export function createFinale(stage, small) {
+  const cv = document.createElement("canvas");
+  cv.className = "sky"; cv.setAttribute("aria-hidden", "true");
+  stage.insertBefore(cv, stage.querySelector(".mark"));
+  const g = cv.getContext("2d");
+  let W = 1, H = 1, dpr = 1;
+  let s0 = 19; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+
+  const field = Array.from({ length: small ? 260 : 520 }, () => ({ x: rnd() * 2 - 1, y: rnd() * 2 - 1, z: rnd(), s: 0.4 + rnd() * rnd() * 1.8, tw: rnd() * 6.28, sp: 0.5 + rnd() * 2, hue: rnd() }));
+
+  // words that sit beside the stars
+  const layer = document.createElement("div"); layer.className = "fin-layer"; stage.appendChild(layer);
+  const tags = PEOPLE.concat([{ name: "You", you: true }]).map((p) => { const el = document.createElement("span"); el.className = "fin-tag" + (p.you ? " you" : ""); el.textContent = p.name; layer.appendChild(el); return el; });
+  const portals = PAGES.map((p) => {
+    const a = document.createElement("a"); a.className = "fin-portal"; a.href = p.href; a.tabIndex = -1;
+    a.innerHTML = `<span class="haze" style="--tint:${p.tint}"><span class="glimpse">${p.glimpse}</span></span><span class="fin-name">${p.name}</span>`;
+    layer.appendChild(a); return a;
+  });
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = stage.clientWidth; H = stage.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  }
+  resize(); window.addEventListener("resize", resize);
+
+  function star(x, y, r, a, warm) {
+    if (a <= 0) return;
+    g.globalAlpha = a;
+    const h = g.createRadialGradient(x, y, 0, x, y, r * 7);
+    h.addColorStop(0, warm ? "rgba(255,226,170,0.6)" : "rgba(220,230,255,0.55)"); h.addColorStop(1, "rgba(220,230,255,0)");
+    g.fillStyle = h; g.beginPath(); g.arc(x, y, r * 7, 0, 6.283); g.fill();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+    // four soft rays on the brightest
+    if (r > 2.5) {
+      g.globalAlpha = a * 0.5; g.strokeStyle = "#fff"; g.lineWidth = 0.8;
+      g.beginPath(); g.moveTo(x - r * 6, y); g.lineTo(x + r * 6, y); g.moveTo(x, y - r * 6); g.lineTo(x, y + r * 6); g.stroke();
+    }
+  }
+
+  let shown = false;
+  function draw(u, t) {
+    const on = u > FIN.start - 0.05;
+    layer.style.visibility = on ? "visible" : "hidden";
+    if (!on) { if (shown) { g.clearRect(0, 0, cv.width, cv.height); shown = false; } return; }
+    shown = true;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2;
+
+    /* -- the field: always drifting towards you, thick for the first step -- */
+    const enter = ease(range(u, FIN.start, FIN.start + 0.5));
+    const dense = ease(range(u, FIN.field[0], FIN.field[0] + 0.5));
+    const R = Math.max(W, H) * 0.6;
+    const travel = (u - FIN.start) * 0.22 + range(u, FIN.peopleOut[0], FIN.peopleOut[1]) * 0.5 + range(u, FIN.field[1] - 0.2, FIN.portals + 0.3) * 0.5;
+    for (const st of field) {
+      const z = 1 - ((st.z + travel) % 1);          // 1 far, 0 at your eye
+      const k = 0.35 / (z + 0.08);
+      const x = cx + st.x * R * k, y = cy + st.y * R * k;
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+      const base = st.hue < 0.4 ? 1 : dense;        // most stars only come out for the first step
+      const a = enter * base * clamp((1 - z) * 2.2, 0, 1) * (0.55 + 0.45 * Math.sin(t * st.sp + st.tw));
+      if (a <= 0.01) continue;
+      g.globalAlpha = a; g.fillStyle = st.hue > 0.85 ? "#FFE6C4" : "#EEF2FF";
+      g.beginPath(); g.arc(x, y, st.s * (0.6 + 0.9 * (1 - z)), 0, 6.283); g.fill();
+    }
+
+    /* -- your people -- */
+    const out = ease(range(u, FIN.peopleOut[0], FIN.peopleOut[1]));
+    const pc = { x: small ? W * 0.5 : W * 0.64, y: small ? H * 0.6 : H * 0.52 };
+    const pr = Math.min(small ? W * 0.36 : W * 0.2, H * 0.27);
+    const zoomP = 1 + out * 3;
+    const P = (p) => ({ x: pc.x + p.x * pr * zoomP, y: pc.y + p.y * pr * zoomP });
+    const you = range(u, FIN.people, FIN.people + 0.3) * (1 - out);
+    tags.forEach((el) => (el.style.opacity = 0));
+    if (you > 0) {
+      PEOPLE.forEach((p, i) => {
+        const s = FIN.people + 0.25 + i * 0.25, a = range(u, s, s + 0.3) * (1 - out);
+        const l = ease(range(u, s + 0.2, s + 0.75));
+        const q = P(p);
+        if (l > 0) {
+          g.globalAlpha = a * 0.6; g.strokeStyle = "#E9DCC0"; g.lineWidth = 1.1; g.shadowColor = "rgba(255,220,160,0.8)"; g.shadowBlur = 8;
+          g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + (pc.x - q.x) * l, q.y + (pc.y - q.y) * l); g.stroke(); g.shadowBlur = 0;
+        }
+        star(q.x, q.y, 2.8 + Math.sin(t * 1.4 + i) * 0.3, a, false);
+        tags[i].style.opacity = a.toFixed(3);
+        tags[i].style.transform = `translate(${q.x.toFixed(1)}px, ${(q.y + 18).toFixed(1)}px) translateX(-50%)`;
+      });
+      const linked = ease(range(u, FIN.people + 1.4, FIN.people + 1.8));
+      star(pc.x, pc.y, 3.4 + linked * 1.2 + Math.sin(t * 1.1) * 0.3, you, true);
+      tags[4].style.opacity = (you * (0.6 + 0.4 * linked)).toFixed(3);
+      tags[4].style.transform = `translate(${pc.x.toFixed(1)}px, ${(pc.y + 22).toFixed(1)}px) translateX(-50%)`;
+    }
+
+    /* -- three bright stars, and a close look at each in turn -- */
+    const pa = ease(range(u, FIN.portals, FIN.portals + 0.45));
+    // which star the view drifts to: 0 none, then 1, 2, 3, then back out to all three
+    const seg = (u - FIN.visit) / 0.8;
+    let fx = cx, fy = cy, zoom = 1, focus = -1;
+    if (u > FIN.visit && seg < 3.5) {
+      const i = Math.min(2, Math.floor(seg)), f = seg - i;
+      const inK = ease(clamp(f / 0.35, 0, 1)), outK = i === 2 || seg >= 3 ? ease(clamp((seg - 3) / 0.5, 0, 1)) : 0;
+      const prev = i > 0 ? PAGES[i - 1].x : 0.5, from = i === 0 ? 0.5 : prev;
+      const px = from + (PAGES[i].x - from) * inK;
+      const k = (i === 0 ? inK : 1) * (1 - outK);
+      fx = W * (0.5 + (px - 0.5) * (1 - outK)); zoom = 1 + k * 0.9; focus = f > 0.2 && outK < 0.5 ? i : -1;
+    }
+    const sy = small ? H * 0.55 : H * 0.55;
+    portals.forEach((el, i) => {
+      const p = PAGES[i];
+      const x = cx + (W * p.x - fx) * zoom, y = cy + (sy - cy) * zoom;
+      const a = pa * clamp((range(u, FIN.portals + i * 0.12, FIN.portals + i * 0.12 + 0.35)), 0, 1);
+      star(x, y, (small ? 3.2 : 4) * (1 + (focus === i ? 0.3 : 0)) + Math.sin(t * 1.3 + i * 2) * 0.35, a, i === 1);
+      el.style.opacity = a.toFixed(3);
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      el.classList.toggle("near", focus === i);
+      el.tabIndex = a > 0.5 ? 0 : -1;
+      el.style.pointerEvents = a > 0.5 ? "auto" : "none";
+    });
+    g.globalAlpha = 1;
+  }
+  return { draw };
+}
