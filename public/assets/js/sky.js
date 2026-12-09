@@ -81,7 +81,7 @@ export function createSky(stage, small) {
   let s0 = 3; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   const SPR = { cool: sprite(190, 210, 255), white: sprite(240, 240, 250), warm: sprite(255, 222, 180), gold: sprite(255, 205, 130) };
   const TEMPS = ["cool", "white", "white", "warm"];
-  const font = (getComputedStyle(document.body).fontFamily || "sans-serif");
+  const font = '"Cormorant Garamond", Cormorant, Georgia, serif';
 
   // the universe around: stars at many depths, and a very faint dust
   const field = Array.from({ length: small ? 260 : 460 }, () => { const d = 0.6 + rnd() * 6; return { x: (rnd() - 0.5) * 2.4 * d, y: (rnd() - 0.5) * 1.8 * d, d, m: Math.pow(rnd(), 2.2), temp: TEMPS[(rnd() * 4) | 0], tw: rnd() < 0.25 ? 0.5 + rnd() * 2 : 0, ph: rnd() * 6.3 }; });
@@ -102,29 +102,27 @@ export function createSky(stage, small) {
     const inside = (x, y) => probe.isPointInPath(path, x * 1000, y * 1000);
 
     // named stars: first scattered across the sky with their names clear of one another
-    const fs = mobile ? 11 : 13;
+    const fs = mobile ? 16 : 20;
     g.font = `400 ${fs}px ${font}`;
-    const boxes = [];
+    const boxes = []; let prev = null;
     const named = NAMED.map(([name, bx, by], i) => {
       const tw = g.measureText(name).width;
       let best = null, bd = -1;
-      for (let k = 0; k < 60; k++) {
+      for (let k = 0; k < 160; k++) {
         const x = W * (0.07 + rnd() * 0.86) - (k > 40 ? tw / 2 : 0), y = H * (0.1 + rnd() * 0.72);
-        const box = { x0: x - 8, y0: y - fs, x1: x + 14 + tw + 8, y1: y + fs };
-        if (box.x1 > W - 6) continue;
+        const box = { x0: x - tw / 2 - 10, y0: y - fs * 2.1, x1: x + tw / 2 + 10, y1: y + 10 };
+        if (box.x0 < 6 || box.x1 > W - 6) continue;
         let d = 1e9;
+        if (prev) { const j = Math.hypot(x - prev.x, y - prev.y) / Math.hypot(W, H); if (j < 0.12 || j > 0.3) d = 0; }
         for (const b of boxes) { const dx = Math.max(0, b.x0 - box.x1, box.x0 - b.x1), dy = Math.max(0, b.y0 - box.y1, box.y0 - b.y1); d = Math.min(d, Math.hypot(dx, dy)); }
         if (d > bd) { bd = d; best = { x, y, box }; }
       }
-      boxes.push(best.box);
+      boxes.push(best.box); prev = best;
       const b = toS([bx, by]);
       return { name, tw, ax: best.x, ay: best.y, bx: b.x, by: b.y, ux: bx, uy: by, z: (rnd() - 0.5) * 0.05, i, ph: rnd() * 6.3, temp: "gold" };
     });
-    // each one links to the nearest that came before it
-    const nlinks = named.slice(1).map((s, i) => {
-      let j = 0, bd = 1e9; for (let k = 0; k <= i; k++) { const d = Math.hypot(named[k].ax - s.ax, named[k].ay - s.ay); if (d < bd) { bd = d; j = k; } }
-      return [j, i + 1];
-    });
+    // each one links to the one that came just before it, a single winding chain
+    const nlinks = named.slice(1).map((s, i) => [i, i + 1]);
     // inside the body they re-link to their nearest neighbours there, so the web stays tidy
     const blinks = named.slice(1).map((s, i) => {
       let j = 0, bd = 1e9; for (let k = 0; k <= i; k++) { const d = Math.hypot(named[k].ux - s.ux, named[k].uy - s.uy); if (d < bd) { bd = d; j = k; } }
@@ -175,7 +173,7 @@ export function createSky(stage, small) {
       pool.forEach((p) => { if (p.k === "i" && p.i === i) return; const d = Math.hypot(p.s.ux - s.ux, p.s.uy - s.uy); if (d < bd) { bd = d; best = p; } });
       if (best && bd < gin * 1.6 && rnd() < 0.7) ilinks.push([i, best]);
     });
-    fig = { fh, cx, oy, toS, named, nlinks, blinks, outline, olinks, inner, ilinks, fs, chest: toS([0, 0.25]) };
+    fig = { fh, cx, oy, toS, loopS: loop.map(toS), named, nlinks, blinks, outline, olinks, inner, ilinks, fs, chest: toS([0, 0.25]) };
   }
 
   function resize() {
@@ -239,48 +237,47 @@ export function createSky(stage, small) {
       const b = proj(s.ux, s.uy, s.z);
       return { x: s.ax + (b.x - s.ax) * m, y: s.ay + (b.y - s.ay) * m, show, m, k: b.k };
     });
-    g.strokeStyle = "rgb(214,200,170)";
+    g.strokeStyle = "rgb(214,190,140)";
     fig.nlinks.forEach(([a, b]) => {
       const p = pos[a], q = pos[b], l = easeOut(range(q.show, 0.3, 1));
-      const keep = 1 - range(Math.min(p.m, q.m), 0.25, 0.7);
-      line(p.x, p.y, p.x + (q.x - p.x) * l, p.y + (q.y - p.y) * l, 0.42 * l * keep * fade * glowUp, 0.8);
-    });
-    fig.blinks.forEach(([a, b]) => {
-      const p = pos[a], q = pos[b], l = easeOut(range(Math.min(p.m, q.m), 0.6, 1));
-      line(p.x, p.y, p.x + (q.x - p.x) * l, p.y + (q.y - p.y) * l, 0.5 * l * fade * glowUp, 0.8);
+      const keep = 1 - range(Math.max(p.m, q.m), 0.05, 0.55);
+      line(p.x, p.y, p.x + (q.x - p.x) * l, p.y + (q.y - p.y) * l, 0.5 * l * keep * fade, 0.9);
     });
 
-    // the body forms around them: down from the crown on both sides
-    const O = fig.outline, op = O.map((s) => ({ ...proj(s.ux, s.uy, s.z), a: easeOut(range(u, s.t0, s.t0 + 0.12)) }));
-    g.strokeStyle = "rgb(200,214,255)";
-    fig.olinks.forEach(([a, b]) => {
-      const p = op[a], q = op[b], l = Math.min(p.a, q.a); if (l <= 0) return;
-      line(p.x, p.y, q.x, q.y, 0.34 * l * fade * glowUp, 0.75);
-    });
-    const IP = fig.inner.map((s) => ({ ...proj(s.ux, s.uy, s.z), a: easeOut(range(u, s.t0, s.t0 + 0.14)) }));
-    fig.ilinks.forEach(([i, p]) => {
-      const A = IP[i], B = p.k === "i" ? IP[p.i] : pos[p.i], l = Math.min(A.a, p.k === "i" ? B.a : pos[p.i].m); if (l <= 0) return;
-      line(A.x, A.y, B.x, B.y, 0.2 * l * fade * glowUp, 0.6);
-    });
-    O.forEach((s, i) => { const p = op[i]; star(p.x, p.y, (0.75 + s.m * 0.55) * p.k * (0.9 + 0.2 * bright), p.a * (0.55 + 0.45 * s.m) * fade * glowUp * (0.85 + 0.15 * Math.sin(t * 1.3 + s.ph)), s.temp); });
-    fig.inner.forEach((s, i) => { const p = IP[i]; star(p.x, p.y, (0.45 + s.m * 0.5) * p.k, p.a * (0.35 + s.m) * fade * glowUp * (0.75 + 0.25 * Math.sin(t * 1.7 + s.ph)), s.temp); });
-    N.forEach((s, i) => { const p = pos[i]; star(p.x, p.y, (1.25 + 0.35 * bright) * p.k, p.show * fade * (0.85 + 0.15 * Math.sin(t * 1.1 + s.ph)), "gold"); });
-
-    // the names: beside each star while it is alone, then neatly either side of the body
-    g.globalCompositeOperation = "source-over";
-    const words = 1 - range(u, 6.9, 7.1);
-    g.font = `400 ${fig.fs}px ${font}`; g.textBaseline = "middle";
-    N.forEach((s, i) => {
-      const p = pos[i], m = p.m, a = p.show * words; if (a <= 0.01) return;
-      const x0 = p.x + 12, y0 = p.y;
-      const x = x0 + (s.lx - x0) * m, y = y0 + (s.ly - y0) * m;
-      if (m > 0.3) {
-        const lx = s.side < 0 ? s.lx + s.tw + 5 : s.lx - 5;
-        g.strokeStyle = "rgba(220,205,170,1)"; line(p.x, p.y, lx, s.ly, 0.22 * a * range(m, 0.3, 1), 0.6);
+    // the body: one soft, continuous outline, drawn down from the crown along both sides
+    const draw01 = easeOut(range(u, 5.72, 6.35));
+    if (draw01 > 0) {
+      const L = fig.loopS, n = L.length, half = Math.floor(n / 2), upto = Math.round(half * draw01);
+      const P = (k) => { const o = L[(k + n) % n]; const q = proj((o.x - fig.cx) / fig.fh, (o.y - fig.oy) / fig.fh, 0); return q; };
+      g.save();
+      g.strokeStyle = "rgb(214,186,128)"; g.lineWidth = small ? 1.1 : 1.3; g.lineJoin = g.lineCap = "round";
+      g.shadowColor = "rgba(230,195,130,0.9)"; g.shadowBlur = 10;
+      g.globalAlpha = (0.55 + 0.25 * bright) * fade;
+      for (const dir of [1, -1]) {
+        g.beginPath();
+        for (let k = 0; k <= upto; k++) { const q = P(dir * k); k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }
+        g.stroke();
       }
-      g.globalAlpha = a * (0.95 - 0.2 * m);
-      g.fillStyle = "#F3ECDD"; g.fillText(s.name, x, y);
+      g.restore();
+      // a faint warmth inside once it is whole
+      const warm = range(draw01, 0.7, 1) * fade;
+      if (warm > 0) {
+        const c = proj(0, 0.3, 0), R = fig.fh * 0.45 * c.k;
+        const grd = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, R);
+        grd.addColorStop(0, "rgba(255,215,150,0.07)"); grd.addColorStop(1, "rgba(255,215,150,0)");
+        g.globalAlpha = warm; g.fillStyle = grd; g.fillRect(c.x - R, c.y - R, R * 2, R * 2);
+      }
+    }
+    N.forEach((s, i) => { const p = pos[i]; star(p.x, p.y, (2.0 + 0.5 * bright) * p.k, p.show * fade * (0.85 + 0.15 * Math.sin(t * 1.1 + s.ph)), "gold"); });
+
+    // the names sit just above their stars, and let go as the stars move into the body
+    g.globalCompositeOperation = "source-over";
+    g.font = `400 ${fig.fs}px ${font}`; g.textBaseline = "alphabetic"; g.textAlign = "center";
+    N.forEach((s, i) => {
+      const p = pos[i], a = p.show * (1 - range(p.m, 0.02, 0.35)); if (a <= 0.01) return;
+      g.globalAlpha = a * 0.85; g.fillStyle = "#E9E1CF"; g.fillText(s.name, p.x, p.y - fig.fs * 0.75);
     });
+    g.textAlign = "start";
     g.globalAlpha = 1;
   }
   return { draw };
