@@ -28,6 +28,11 @@ const HALF = [
 // the gap between the right arm and the body, a hole in the silhouette
 const GAP = [[0.2, 0.4], [0.19, 0.47], [0.18, 0.54], [0.17, 0.62], [0.18, 0.68], [0.24, 0.705], [0.3, 0.7], [0.33, 0.688], [0.29, 0.65], [0.265, 0.58], [0.24, 0.5], [0.218, 0.43]];
 const ARM = [-1, -1];
+// The seated figure from Prakash's reference (traced from his image): the outline from the crown, and the inner lines
+// for arms, torso, thighs and crossed shins. x right from the centre, y down from the crown; crown to seat is 1.
+const OUTLINE = [[0.0183, 0.0], [-0.022, 0.0013], [-0.0372, 0.0063], [-0.0548, 0.0164], [-0.0749, 0.039], [-0.0812, 0.0529], [-0.085, 0.0693], [-0.085, 0.1134], [-0.0913, 0.1184], [-0.0938, 0.1234], [-0.0938, 0.1411], [-0.0888, 0.1612], [-0.0825, 0.1751], [-0.0712, 0.1839], [-0.0636, 0.2078], [-0.0573, 0.2179], [-0.056, 0.2368], [-0.0586, 0.2544], [-0.0623, 0.262], [-0.0749, 0.2733], [-0.1404, 0.3048], [-0.1467, 0.3048], [-0.1518, 0.3086], [-0.1581, 0.3086], [-0.1832, 0.3161], [-0.2034, 0.3287], [-0.2185, 0.3438], [-0.2185, 0.3476], [-0.2286, 0.369], [-0.2361, 0.3955], [-0.2387, 0.4131], [-0.2374, 0.4673], [-0.2538, 0.5327], [-0.2601, 0.5743], [-0.2676, 0.5957], [-0.2991, 0.6247], [-0.3344, 0.6725], [-0.3596, 0.6977], [-0.3772, 0.7103], [-0.381, 0.7103], [-0.4011, 0.7003], [-0.4175, 0.699], [-0.4389, 0.6864], [-0.4591, 0.6864], [-0.4616, 0.6889], [-0.4628, 0.6965], [-0.4742, 0.7141], [-0.4805, 0.7443], [-0.483, 0.7469], [-0.5006, 0.7469], [-0.5019, 0.7632], [-0.4817, 0.7771], [-0.4591, 0.7821], [-0.444, 0.7922], [-0.4188, 0.7935], [-0.4175, 0.7997], [-0.4213, 0.8073], [-0.4238, 0.8224], [-0.4238, 0.8438], [-0.42, 0.8602], [-0.4049, 0.8816], [-0.3873, 0.8967], [-0.3571, 0.9081], [-0.3205, 0.927], [-0.2903, 0.9383], [-0.2576, 0.9458], [-0.255, 0.9484], [-0.255, 0.966], [-0.2513, 0.9811], [-0.2412, 0.9912], [-0.2286, 0.9975], [-0.2097, 0.9975], [-0.1921, 0.9899], [-0.1732, 0.9849], [-0.1089, 0.9849], [-0.0586, 0.9798], [-0.0321, 0.9698], [0.0019, 0.9635], [0.056, 0.9685], [0.0863, 0.9773], [0.1165, 0.9824], [0.1832, 0.9861], [0.1971, 0.9899], [0.2147, 0.9987], [0.2349, 0.9987], [0.245, 0.9962], [0.2588, 0.9824], [0.2588, 0.9748], [0.2613, 0.971], [0.2601, 0.9484], [0.2626, 0.9458], [0.313, 0.9307], [0.3558, 0.9093], [0.3848, 0.8992], [0.3961, 0.8917], [0.4125, 0.8741], [0.4238, 0.8514], [0.4251, 0.8212], [0.4238, 0.8086], [0.4188, 0.796], [0.4213, 0.7935], [0.4276, 0.7922], [0.4465, 0.7922], [0.4591, 0.7834], [0.478, 0.7796], [0.4855, 0.7758], [0.5006, 0.7645], [0.5006, 0.7494], [0.4843, 0.7481], [0.4817, 0.7456], [0.4817, 0.738], [0.4754, 0.7116], [0.4666, 0.699], [0.4641, 0.6889], [0.4603, 0.6851], [0.444, 0.6851], [0.4326, 0.6902], [0.42, 0.699], [0.3986, 0.7015], [0.3848, 0.7103], [0.3759, 0.7091], [0.3558, 0.6927], [0.3394, 0.6763], [0.3042, 0.6285], [0.2702, 0.5957], [0.2626, 0.5743], [0.2613, 0.5605], [0.2513, 0.5139], [0.2513, 0.5038], [0.2462, 0.4937], [0.2462, 0.4861], [0.2424, 0.4798], [0.2424, 0.4736], [0.2399, 0.4685], [0.2399, 0.4018], [0.2311, 0.369], [0.2198, 0.3451], [0.2198, 0.3401], [0.2135, 0.3363], [0.211, 0.3287], [0.2059, 0.3287], [0.2021, 0.3237], [0.1984, 0.3237], [0.1744, 0.3123], [0.1417, 0.3048], [0.0787, 0.2746], [0.0712, 0.2695], [0.0611, 0.2569], [0.0573, 0.2229], [0.0686, 0.2003], [0.0712, 0.1864], [0.0838, 0.1751], [0.0951, 0.1461], [0.0951, 0.1222], [0.0863, 0.1121], [0.0875, 0.0693], [0.0812, 0.0479], [0.0737, 0.034], [0.0611, 0.0202], [0.0359, 0.005]];
+const INNER = [[[-0.1543, 0.5088], [-0.1669, 0.5592], [-0.1832, 0.6159], [-0.2084, 0.6599], [-0.2588, 0.704], [-0.3281, 0.7418], [-0.3911, 0.7708], [-0.4062, 0.7922]], [[0.1543, 0.5088], [0.1669, 0.5592], [0.1832, 0.6159], [0.2084, 0.6599], [0.2588, 0.704], [0.3281, 0.7418], [0.3911, 0.7708], [0.4062, 0.7922]], [[-0.1543, 0.5088], [-0.1417, 0.5592], [-0.1304, 0.6121], [-0.1241, 0.6599]], [[0.1543, 0.5088], [0.1417, 0.5592], [0.1304, 0.6121], [0.1241, 0.6599]], [[-0.3407, 0.7582], [-0.2714, 0.7544], [-0.1895, 0.762], [-0.1203, 0.7708]], [[0.3407, 0.7582], [0.2714, 0.7544], [0.1895, 0.762], [0.1203, 0.7708]], [[-0.3281, 0.8237], [-0.2651, 0.8048], [-0.2021, 0.8174], [-0.1266, 0.8463], [-0.0132, 0.8816], [0.0372, 0.8942]], [[-0.0825, 0.9055], [-0.0384, 0.9118], [0.0372, 0.8929], [0.1253, 0.8589], [0.2009, 0.8262], [0.2764, 0.8048], [0.352, 0.8237]]];
+
 // the crossed shins inside the lap, as two open lines
 const SHINS = [
   [[-0.46, 0.86], [-0.3, 0.83], [-0.1, 0.83], [0.08, 0.86], [0.2, 0.9]],
@@ -36,10 +41,10 @@ const SHINS = [
 
 // the problems, and where each one lives in the body
 const NAMED = [
-  ["Sugar", 0.004, 0.505], ["Blood pressure", -0.072, 0.36], ["Weight", -0.112, 0.622], ["Gut", -0.062, 0.556],
-  ["Sleep", -0.026, 0.132], ["Thyroid", 0.004, 0.246], ["Fatty liver", 0.08, 0.47], ["Cholesterol", 0.076, 0.372],
-  ["Mood", 0.03, 0.136], ["Energy", -0.004, 0.418], ["Migraine", -0.032, 0.072], ["Bloating", 0.066, 0.566],
-  ["PMOS", 0.004, 0.72], ["Acidity", -0.07, 0.468], ["Focus", 0.034, 0.074], ["Food intolerance", 0.012, 0.616]
+  ["Sugar", 0.004, 0.52], ["Blood pressure", -0.082, 0.36], ["Weight", -0.1, 0.672], ["Gut", -0.07, 0.585],
+  ["Sleep", -0.032, 0.152], ["Thyroid", 0.004, 0.25], ["Fatty liver", 0.078, 0.47], ["Cholesterol", 0.082, 0.362],
+  ["Mood", 0.034, 0.154], ["Energy", -0.002, 0.42], ["Migraine", -0.032, 0.086], ["Bloating", 0.072, 0.585],
+  ["PMOS", 0.004, 0.74], ["Acidity", -0.076, 0.47], ["Focus", 0.034, 0.088], ["Food intolerance", 0.012, 0.635]
 ];
 
 function bodyLoop() {
@@ -99,10 +104,10 @@ export function createSky(stage, small) {
     const portrait = H > W;
     // the mobile composition leaves room either side of the arms for the names
     // the seated figure is about 1.1 wide for 1 tall
-    const fh = mobile ? Math.min(H * (portrait ? 0.5 : 0.72), W * 0.9 / 1.1) : Math.min(H * 0.66, W * 0.8 / 1.1);
+    const fh = mobile ? Math.min(H * (portrait ? 0.5 : 0.72), W * 0.92 / 1.01) : Math.min(H * 0.68, W * 0.8 / 1.01);
     const cx = W / 2, oy = mobile ? (portrait ? H * 0.42 - fh * 0.5 : H * 0.06) : H * 0.07;
     const toS = ([x, y]) => ({ x: cx + x * fh, y: oy + y * fh });
-    const loop = densify(bodyLoop(), 10);
+    const loop = densify(OUTLINE, 3);
     const path = new Path2D(); loop.forEach(([x, y], i) => (i ? path.lineTo(x * 1000, y * 1000) : path.moveTo(x * 1000, y * 1000))); path.closePath();
     const probe = document.createElement("canvas").getContext("2d");
     const inside = (x, y) => probe.isPointInPath(path, x * 1000, y * 1000);
@@ -179,7 +184,7 @@ export function createSky(stage, small) {
       pool.forEach((p) => { if (p.k === "i" && p.i === i) return; const d = Math.hypot(p.s.ux - s.ux, p.s.uy - s.uy); if (d < bd) { bd = d; best = p; } });
       if (best && bd < gin * 1.6 && rnd() < 0.7) ilinks.push([i, best]);
     });
-    fig = { fh, cx, oy, toS, loopS: loop.map(toS), named, nlinks, blinks, outline, olinks, inner, ilinks, fs, chest: toS([0, 0.4]), holes: [GAP, GAP.map(([x, y]) => [-x, y])].map((h) => densify(h, 8).map(toS)), shins: SHINS.map((l) => l.map(toS)) };
+    fig = { fh, cx, oy, toS, loopS: loop.map(toS), named, nlinks, blinks, outline, olinks, inner, ilinks, fs, chest: toS([0, 0.4]), holes: INNER.map((l) => l.map(toS)), shins: SHINS.map((l) => l.map(toS)) };
   }
 
   function resize() {
@@ -243,11 +248,17 @@ export function createSky(stage, small) {
       const b = proj(s.ux, s.uy, s.z);
       return { x: s.ax + (b.x - s.ax) * m, y: s.ay + (b.y - s.ay) * m, show, m, k: b.k };
     });
-    g.strokeStyle = "rgb(200,212,240)";
+    g.strokeStyle = "rgb(235,200,150)";
     fig.nlinks.forEach(([a, b]) => {
       const p = pos[a], q = pos[b], l = easeOut(range(q.show, 0.3, 1));
       const keep = 1 - range(Math.max(p.m, q.m), 0.05, 0.55);
       line(p.x, p.y, p.x + (q.x - p.x) * l, p.y + (q.y - p.y) * l, 0.5 * l * keep * fade, 0.9);
+    });
+
+    // inside the body the stars link up again, each to its nearest neighbour there
+    fig.blinks.forEach(([a, b]) => {
+      const p = pos[a], q = pos[b], l = easeOut(range(u, 6.05 + b * 0.012, 6.3 + b * 0.012)); if (l <= 0) return;
+      line(p.x, p.y, p.x + (q.x - p.x) * l, p.y + (q.y - p.y) * l, (0.45 + 0.2 * bright) * l * fade, 0.9);
     });
 
     // the body: one soft, continuous outline, drawn down from the crown along both sides
@@ -256,8 +267,8 @@ export function createSky(stage, small) {
       const L = fig.loopS, n = L.length, half = Math.floor(n / 2), upto = Math.round(half * draw01);
       const P = (k) => { const o = L[(k + n) % n]; const q = proj((o.x - fig.cx) / fig.fh, (o.y - fig.oy) / fig.fh, 0); return q; };
       g.save();
-      g.strokeStyle = "rgb(222,232,255)"; g.lineWidth = small ? 1.0 : 1.2; g.lineJoin = g.lineCap = "round";
-      g.shadowColor = "rgba(160,190,255,0.9)"; g.shadowBlur = 12;
+      g.strokeStyle = "rgb(255,205,140)"; g.lineWidth = small ? 1.3 : 1.7; g.lineJoin = g.lineCap = "round";
+      g.shadowColor = "rgba(255,150,60,1)"; g.shadowBlur = small ? 10 : 16;
       g.globalAlpha = (0.55 + 0.25 * bright) * fade;
       for (const dir of [1, -1]) {
         g.beginPath();
@@ -267,22 +278,22 @@ export function createSky(stage, small) {
       // the spaces between the arms and the body close last
       const hk = range(draw01, 0.55, 1);
       if (hk > 0) for (const h of fig.holes) {
-        const m = Math.round(h.length * hk);
+        const m = Math.round((h.length - 1) * hk);
         g.beginPath();
-        for (let k = 0; k <= m; k++) { const o = h[k % h.length], q = proj((o.x - fig.cx) / fig.fh, (o.y - fig.oy) / fig.fh, 0); k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }
+        for (let k = 0; k <= m; k++) { const o = h[k], q = proj((o.x - fig.cx) / fig.fh, (o.y - fig.oy) / fig.fh, 0); k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }
         g.stroke();
       }
       g.restore();
       // a faint warmth inside once it is whole
       const warm = range(draw01, 0.7, 1) * fade;
       if (warm > 0) {
-        const c = proj(0, 0.5, 0), R = fig.fh * 0.55 * c.k;
+        const c = proj(0, 0.5, 0), R = fig.fh * 0.6 * c.k;
         const grd = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, R);
-        grd.addColorStop(0, "rgba(150,175,255,0.06)"); grd.addColorStop(1, "rgba(150,175,255,0)");
+        grd.addColorStop(0, "rgba(255,190,120,0.07)"); grd.addColorStop(1, "rgba(255,190,120,0)");
         g.globalAlpha = warm; g.fillStyle = grd; g.fillRect(c.x - R, c.y - R, R * 2, R * 2);
       }
     }
-    N.forEach((s, i) => { const p = pos[i]; star(p.x, p.y, (2.0 + 0.5 * bright) * p.k, p.show * fade * (0.85 + 0.15 * Math.sin(t * 1.1 + s.ph)), "white"); });
+    N.forEach((s, i) => { const p = pos[i]; star(p.x, p.y, (2.0 + 0.5 * bright) * p.k, p.show * fade * (0.85 + 0.15 * Math.sin(t * 1.1 + s.ph)), "gold"); });
 
     // the names sit just above their stars, and let go as the stars move into the body
     g.globalCompositeOperation = "source-over";
