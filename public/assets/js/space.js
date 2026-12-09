@@ -70,7 +70,7 @@ function start() {
     return { x, z, y: bu.h * Math.sqrt(Math.max(0, 1 - d * d)), a, d };
   };
 
-  const KEEP = small ? 0.013 : 0.0085;       // the share of flowers that float on as lit petals
+  const KEEP = 0;       // the valley's own flowers all fall away; a few lit ones are placed by hand below       // the share of flowers that float on as lit petals
   const uniforms = {
     uTime: { value: 0 }, uTravel: { value: 0 }, uDepth: { value: DEPTH }, uCamX: { value: 0 },
     uMouse: { value: new THREE.Vector2(9, 9) }, uMouseOn: { value: 0 }, uAspect: { value: 1 },
@@ -95,7 +95,7 @@ function start() {
       float scale = aParams.x, seed = aParams.w;
       float h1 = fract(seed * 97.13 + aOffset.x * 0.37), h2 = fract(seed * 41.7 + aOffset.z * 0.113);
       float h3 = fract(seed * 13.31 + aOffset.x * 0.071 + aOffset.z * 0.053), h4 = fract(seed * 7.77 + aOffset.z * 0.31);
-      float keep = ${flower ? `step(h1, ${KEEP.toFixed(4)})` : "0.0"};
+      float keep = ${flower ? `step(h1, ${KEEP.toFixed(7)})` : "0.0"};
       float lift = smoothstep(h2 * 0.35, h2 * 0.35 + 0.65, uDisperse) * keep;
       float vanish = 1.0 - smoothstep(0.05 + h2 * 0.3, 0.45 + h2 * 0.35, uDisperse) * (1.0 - keep);
       float grow = smoothstep(seed * 0.6, seed * 0.6 + 0.4, uGrow);
@@ -104,16 +104,17 @@ function start() {
       vec3 pos = position;
       pos.xy = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * pos.xy;
       mat3 R = orient(aParams.y, aParams.z);
-      vec3 lp = R * (pos * scale * grow * vanish * (1.0 + lift * 0.25));
+      vec3 lp = R * (pos * scale * grow * vanish * (1.0 + lift * 2.2));
       lp.x += sin(uTime * 0.9 + seed * TAU + aOffset.z) * 0.012 * max(0.0, position.y + length(position.xz)) * scale * 2.0;
       float zb = aOffset.z;
       vec3 w = vec3(aOffset.x + path(zb) - uCamX, ground(aOffset.x, mod(zb, uDepth)) + aOffset.y, mod(zb + uTravel, uDepth) - uDepth + 6.0) + lp;
       vec4 mv = viewMatrix * vec4(w, 1.0);
       // freed flowers gather in a loose cloud that fills the view, and stream past as you go deeper
-      float cz = -(2.2 + mod(h3 * 16.0 - uThrough, 16.0));
+      float cz = -(2.8 + mod(h3 * 6.0 - uThrough, 9.0));
       float spread = -cz * 0.466 * 1.25;
-      vec3 cloud = vec3((fract(h1 * 71.3 + h4) - 0.5) * 2.0 * spread * uAspect, (h4 - 0.5) * 2.0 * spread, cz);
-      cloud += vec3(sin(uTime * 0.21 + seed * 9.0), cos(uTime * 0.17 + seed * 5.0), 0.0) * 0.18;
+      float ang = h4 * 6.2831853, rad = 0.38 + 0.6 * sqrt(fract(h1 * 7131.7 + h2));
+      vec3 cloud = vec3(cos(ang) * rad * spread * uAspect * 0.95, sin(ang) * rad * spread * 0.9, cz);
+      cloud += vec3(sin(uTime * 0.13 + seed * 9.0), cos(uTime * 0.11 + seed * 5.0), 0.0) * 0.45;
       cloud += mat3(viewMatrix) * lp * 0.7;
       // keep the middle of the view clear for the words
       float mid = mix(1.0, 0.25 + 0.75 * smoothstep(0.12, 0.5, length(cloud.xy / vec2(spread * uAspect, spread))), lift);
@@ -220,6 +221,45 @@ function start() {
       col.set([Math.min(1, fam[0] * v), Math.min(1, fam[1] * v), Math.min(1, fam[2] * v)], k * 3);
     }, flowerMat);
   });
+
+  /* ---------- the few lit flowers that float on in the dark: about fifteen, some in the corners ---------- */
+  const SPOTS = [[-0.86, 0.8], [0.88, 0.78], [-0.84, -0.8], [0.86, -0.82], [-0.55, 0.38], [0.6, 0.48], [-0.28, 0.78], [0.26, 0.82],
+    [-0.72, -0.18], [0.74, -0.08], [-0.46, -0.62], [0.42, -0.66], [0.06, -0.86], [-0.96, 0.12], [0.96, 0.28]];
+  const freeU = { uTime: uniforms.uTime, uShow: { value: 0 }, uThrough: uniforms.uThrough, uAspect: uniforms.uAspect };
+  const freeMat = new THREE.ShaderMaterial({
+    uniforms: freeU, side: THREE.DoubleSide,
+    vertexShader: `
+      uniform float uTime, uShow, uThrough, uAspect; attribute vec4 aP; attribute vec3 aColor; attribute vec2 tone;
+      varying vec3 vC; varying float vT, vF;
+      void main() {
+        float s = aP.w, show = smoothstep(s * 0.4, s * 0.4 + 0.6, uShow);
+        float z = -(aP.z + 3.0) + uThrough * 0.35;
+        float spread = -z * 0.466;
+        vec3 c = vec3(aP.x * spread * uAspect * 0.92, aP.y * spread * 0.9, z);
+        c.xy += vec2(sin(uTime * 0.12 + s * 9.0), cos(uTime * 0.1 + s * 5.0)) * 0.12 * spread;
+        c.y -= (1.0 - show) * spread * 0.6;
+        float a1 = uTime * (0.15 + s * 0.2) + s * 9.0, a2 = 0.9 + sin(uTime * 0.2 + s * 4.0) * 0.4;
+        vec3 p = position * (0.16 + s * 0.1) * show;
+        p.yz = mat2(cos(a2), sin(a2), -sin(a2), cos(a2)) * p.yz;
+        p.xy = mat2(cos(a1), sin(a1), -sin(a1), cos(a1)) * p.xy;
+        vC = aColor; vT = tone.x; vF = show * smoothstep(0.4, 1.5, -z);
+        gl_Position = projectionMatrix * vec4(c + p, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec3 vC; varying float vT, vF;
+      void main() { gl_FragColor = vec4(vC * (0.7 + 0.7 * vT) * vF, 1.0); }`
+  });
+  {
+    const geos = makeFlowers(false), pal = [C.pink, C.coral, C.white, C.violet, C.yellow, C.lilac, C.magenta, C.cyan, C.orange];
+    SPOTS.forEach(([x, y], i) => {
+      const geo = geos[i % geos.length], ig = new THREE.InstancedBufferGeometry();
+      ig.index = geo.index; ig.attributes.position = geo.attributes.position; ig.attributes.tone = geo.attributes.tone;
+      ig.setAttribute("aP", new THREE.InstancedBufferAttribute(new Float32Array([x, y, rnd() * 3, rnd()]), 4));
+      ig.setAttribute("aColor", new THREE.InstancedBufferAttribute(new Float32Array(pal[i % pal.length]), 3));
+      ig.instanceCount = 1;
+      const m = new THREE.Mesh(ig, freeMat); m.frustumCulled = false; scene.add(m);
+    });
+  }
 
   /* ---------- loose petals drifting across the view, always ---------- */
   const drift = (() => {
@@ -390,12 +430,13 @@ function start() {
     uniforms.uTravel.value = travel + dive * 9;
     uniforms.uGrow.value = Math.min(1, t / 2.8);
     uniforms.uDisperse.value = d;
+    freeU.uShow.value = ease(range(us, 2.2, 3.0)) * (1 - range(us, 4.4, 4.8));
     part += ((us < 1.1 ? partTarget : 0) - part) * Math.min(1, dt * 2.4);
     uniforms.uPart.value = ease(part);
     if (part > 0.001) { const r = mark.getBoundingClientRect(), sr = stage.getBoundingClientRect(); uniforms.uPartAt.value.set(((r.left + r.width / 2 - sr.left) / sr.width) * 2 - 1, -(((r.top + r.height / 2 - sr.top) / sr.height) * 2 - 1)); }
     uniforms.uThrough.value = t * 0.15 * d + thr * thr * 26;
     terrain.visible = d < 0.55;
-    drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - range(us, 4.4, 4.8));
+    drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - d);
     bloom.strength = 0.6 + d * 0.1;
     const inPlant = us > PLANT.start;
     const glOn = us < 4.8 || (inPlant && us < PLANT.end + 0.05);
