@@ -157,7 +157,8 @@ function leafGeo(p, NU, NV) {
       const serr = 1 + 0.014 * Math.abs(Math.sin(u * 70 + side)) * smooth(0.8, 1, e);
       const ws = w * (1 + p.asym * side) * wob * serr;
       let z = v * ws;
-      let y = midY + p.fold * Math.abs(z) - p.cup * Math.pow(e, 2.5) * ws + 0.012 * Math.sin(u * 13 + side * 1.3) * e * smooth(0.1, 0.3, u);
+      // the small ripple shrinks with the blade, so both edges and every vein meet in one point at the tip
+      let y = midY + p.fold * Math.abs(z) - p.cup * Math.pow(e, 2.5) * ws + 0.012 * Math.sin(u * 13 + side * 1.3) * e * smooth(0.1, 0.3, u) * Math.min(1, ws * 6);
       z += p.bend * u * u;
       // twist along the length
       const tw = p.twist * u, ct = Math.cos(tw), st = Math.sin(tw), yy = (y - midY) * ct - z * st + midY, zz = (y - midY) * st + z * ct;
