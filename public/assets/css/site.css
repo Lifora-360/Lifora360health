@@ -425,3 +425,8 @@ body[data-page="contact"] { background: #F0FFF0; --paper: #F0FFF0; }
 body[data-page="404"] { background: #F8F4FF; --paper: #F8F4FF; }
 body[data-page="how"] .site-footer, body[data-page="about"] .site-footer, body[data-page="contact"] .site-footer, body[data-page="404"] .site-footer { background: transparent; }
 body[data-page="home"] .dock-wrap { display: none; }
+/* Journey: the DNA helix sits behind everything */
+canvas.dna-bg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
+canvas.dna-bg.on { opacity: 0.75; }
+@media (max-width: 820px) { canvas.dna-bg.on { opacity: 0.4; } }
+body[data-page="how"] main, body[data-page="how"] .site-footer { position: relative; z-index: 1; }

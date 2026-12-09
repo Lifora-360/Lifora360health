@@ -69,13 +69,18 @@ var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "asse
   function toneAndDrift(vh) {
     var t = "paper";
     if (pageBg) t = null;
-    for (var i = 0; i < toned.length; i++) { var r = toned[i].getBoundingClientRect(); if (r.top < vh * 0.55 && r.bottom > vh * 0.55) { t = toned[i].getAttribute("data-tone"); break; } }
+    for (var i = 0; !pageBg && i < toned.length; i++) { var r = toned[i].getBoundingClientRect(); if (r.top < vh * 0.55 && r.bottom > vh * 0.55) { t = toned[i].getAttribute("data-tone"); break; } }
     if (t && t !== curTone) { curTone = t; document.body.style.backgroundColor = TONES[t] || TONES.paper; document.body.classList.toggle("dark", t === "forest" || t === "space"); }
     if (!reduce) photos.forEach(function (ph) { var r = ph.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return; var k = (r.top + r.height / 2 - vh / 2) / vh; var inner = ph.querySelector("img, .ph-fill"); if (inner) inner.style.transform = "translateY(" + (k * -30).toFixed(1) + "px) scale(1.08)"; });
   }
   var ticking = false;
   window.addEventListener("scroll", function () { if (!ticking) { ticking = true; raf(function () { ticking = false; onScroll(); }); } }, { passive: true });
   window.addEventListener("resize", function () { if (tangle) layoutTangle(); onScroll(); });
+
+  /* ---------- the Journey page: a double helix turns slowly behind the words ---------- */
+  if (document.body.getAttribute("data-page") === "how" && window.WebGLRenderingContext) {
+    var dm = document.createElement("script"); dm.type = "module"; dm.src = SCRIPT_BASE + "dna.js"; document.head.appendChild(dm);
+  }
 
   /* ---------- the space home page: a 3D journey when the device can draw it, still words otherwise ---------- */
   var space = document.querySelector(".space"), loader = document.querySelector(".loader");
