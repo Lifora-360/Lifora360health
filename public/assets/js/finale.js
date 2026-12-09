@@ -1,13 +1,13 @@
 /* Lifora home, chapter 4: four bright stars (your doctor, health coach, support team and care manager)
    link to one star, you. Then a field of stars for the first step, and finally three bright stars,
-   left, middle and right, that lead to the other pages. Flying close to one shows a haze of its page.
+   left, middle and right, that lead to the other pages.
    Drawn on a 2D canvas with real links laid over it. Original work. */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const range = (u, a, b) => clamp((u - a) / (b - a), 0, 1);
 const ease = (x) => x * x * (3 - 2 * x);
 
-export const FIN = { start: 17.05, people: 17.6, peopleOut: [19.55, 20.0], field: [19.8, 21.5], portals: 21.45, visit: 22.0, end: 25.2 };
+export const FIN = { start: 17.05, people: 17.6, peopleOut: [19.55, 20.0], field: [19.8, 21.5], portals: 21.45, visit: 99, end: 22.8 };
 
 // a real constellation, not a diagram: four named stars, a few small unnamed ones, and you a little off centre.
 // each person reaches you along their own crooked path; two short tails give it the shape of a sky figure
@@ -40,7 +40,7 @@ export function createFinale(stage, small) {
   const tags = PEOPLE.concat([{ name: "You", you: true }]).map((p) => { const el = document.createElement("span"); el.className = "fin-tag" + (p.you ? " you" : ""); el.textContent = p.name; layer.appendChild(el); return el; });
   const portals = PAGES.map((p) => {
     const a = document.createElement("a"); a.className = "fin-portal"; a.href = p.href; a.tabIndex = -1;
-    a.innerHTML = `<span class="haze" style="--tint:${p.tint}"><span class="glimpse">${p.glimpse}</span></span><span class="fin-name">${p.name}</span>`;
+    a.innerHTML = `<span class="fin-name">${p.name}</span>`;
     layer.appendChild(a); return a;
   });
 
@@ -157,7 +157,7 @@ export function createFinale(stage, small) {
       tags[4].style.transform = `translate(${Y.x.toFixed(1)}px, ${(Y.y + 16).toFixed(1)}px) translateX(-50%)`;
     }
 
-    /* -- three bright stars, and a close look at each in turn -- */
+    /* -- three bright stars, one for each page -- */
     const pa = ease(range(u, FIN.portals, FIN.portals + 0.45));
     // which star the view drifts to: 0 none, then 1, 2, 3, then back out to all three
     const seg = (u - FIN.visit) / 0.8;

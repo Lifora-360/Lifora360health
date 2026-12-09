@@ -24,7 +24,7 @@ const loader = document.querySelector(".loader");
 function fail() { if (window.__liforaSpaceFail) window.__liforaSpaceFail(); }
 
 /* ---------- the scroll timeline, in screen heights ---------- */
-export const END = 25.2;
+export const END = 22.8;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const range = (u, a, b) => clamp((u - a) / (b - a), 0, 1);
 const ease = (x) => x * x * (3 - 2 * x);
@@ -212,7 +212,7 @@ function start() {
   }, foliageMat));
 
   const flowers = makeFlowers(true);
-  const nFlowers = small ? 42000 : 82000;
+  const nFlowers = small ? 60000 : 120000;
   const plan = bushes.map((bu) => ({ bu, kinds: [(rnd() * flowers.length) | 0, (rnd() * flowers.length) | 0] }));
   const lists = flowers.map(() => []);
   for (let k = 0; k < nFlowers; k++) { const pl = plan[(rnd() * plan.length) | 0]; lists[pl.kinds[rnd() < 0.7 ? 0 : 1]].push(pl.bu); }
@@ -221,7 +221,7 @@ function start() {
     batch(geo, L.length, (k, off, par, col) => {
       const bu = L[k], s = surface(bu, 0.92);
       off.set([s.x, s.y + 0.03 + rnd() * 0.05, s.z], k * 3);
-      par.set([(fi === 6 ? 0.12 : 0.068) + rnd() * 0.04, rnd() * TAU, (rnd() - 0.5) * 0.5 + s.d * 0.35, rnd()], k * 4);
+      par.set([(fi === 6 ? 0.08 : 0.044) + rnd() * 0.026, rnd() * TAU, (rnd() - 0.5) * 0.5 + s.d * 0.35, rnd()], k * 4);
       const fam = bu.drift[(rnd() * bu.drift.length) | 0], v = 0.88 + rnd() * 0.22;
       col.set([Math.min(1, fam[0] * v), Math.min(1, fam[1] * v), Math.min(1, fam[2] * v)], k * 3);
     }, flowerMat);
