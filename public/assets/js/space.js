@@ -219,7 +219,7 @@ function start() {
   }, foliageMat));
 
   const flowers = makeFlowers(true);
-  const nFlowers = small ? 80000 : 160000;
+  const nFlowers = small ? 160000 : 320000;
   const plan = bushes.map((bu) => ({ bu, kinds: [(rnd() * flowers.length) | 0, (rnd() * flowers.length) | 0] }));
   const lists = flowers.map(() => []);
   for (let k = 0; k < nFlowers; k++) { const pl = plan[(rnd() * plan.length) | 0]; lists[pl.kinds[rnd() < 0.7 ? 0 : 1]].push(pl.bu); }
