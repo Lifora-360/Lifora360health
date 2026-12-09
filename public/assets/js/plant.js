@@ -20,63 +20,50 @@ export const PLANT = { start: 7.45, grow: [7.85, 9.35], leaves: 9.5, whole: [15.
 function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; }
 
-// a leaf: colour (map) and relief (bump). u runs up the canvas from the stalk to the tip, v across it
+// a leaf of dark glass: a near-black body (map), its relief (bump), and the light drawn into it (emissive):
+// a bright margin, a bright midrib, branching veins and a fine net. u runs up the canvas from the stalk to the tip.
 function leafTextures(seed, small) {
   const r = rng(seed), W = small ? 256 : 384, H = W * 2, mid = W / 2;
-  const [cA, a] = canvas(W, H), [cB, b] = canvas(W, H);
+  const [cA, a] = canvas(W, H), [cB, b] = canvas(W, H), [cE, e] = canvas(W, H);
   let g = a.createLinearGradient(0, 0, W, 0);
-  g.addColorStop(0, "#16300d"); g.addColorStop(0.32, "#2d5419"); g.addColorStop(0.5, "#3b6a22"); g.addColorStop(0.68, "#2d5419"); g.addColorStop(1, "#16300d");
+  g.addColorStop(0, "#0b1017"); g.addColorStop(0.5, "#151c26"); g.addColorStop(1, "#0b1017");
   a.fillStyle = g; a.fillRect(0, 0, W, H);
-  g = a.createLinearGradient(0, H, 0, 0);
-  g.addColorStop(0, "rgba(140,150,40,0.28)"); g.addColorStop(0.45, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,18,4,0.3)");
-  a.fillStyle = g; a.fillRect(0, 0, W, H);
-  for (let k = 0; k < 600; k++) {
-    a.fillStyle = r() < 0.5 ? `rgba(95,135,50,${0.03 + r() * 0.05})` : `rgba(8,26,6,${0.04 + r() * 0.06})`;
-    a.beginPath(); a.arc(r() * W, r() * H, 2 + r() * W * 0.05, 0, 7); a.fill();
-  }
   b.fillStyle = "#7a7a7a"; b.fillRect(0, 0, W, H);
-  a.lineCap = b.lineCap = "round";
-  // fine net of tertiary veins
-  for (let k = 0; k < (small ? 900 : 1600); k++) {
-    let x = r() * W, y = r() * H; const st = W * 0.02;
-    a.strokeStyle = "rgba(150,190,95,0.10)"; b.strokeStyle = "rgba(255,255,255,0.22)"; a.lineWidth = b.lineWidth = 1;
-    a.beginPath(); b.beginPath(); a.moveTo(x, y); b.moveTo(x, y);
-    for (let s = 0; s < 3; s++) { const an = r() * 6.283; x += Math.cos(an) * st; y += Math.sin(an) * st; a.lineTo(x, y); b.lineTo(x, y); }
-    a.stroke(); b.stroke();
+  e.fillStyle = "#000"; e.fillRect(0, 0, W, H);
+  a.lineCap = b.lineCap = e.lineCap = "round";
+  // a fine branching net between the veins
+  for (let k = 0; k < (small ? 700 : 1300); k++) {
+    let x = r() * W, y = r() * H; const st = W * 0.025;
+    e.strokeStyle = `rgba(200,220,255,${0.08 + r() * 0.1})`; e.lineWidth = 0.8; b.strokeStyle = "rgba(255,255,255,0.18)"; b.lineWidth = 1;
+    e.beginPath(); b.beginPath(); e.moveTo(x, y); b.moveTo(x, y);
+    for (let s = 0; s < 3; s++) { const an = r() * 6.283; x += Math.cos(an) * st; y += Math.sin(an) * st; e.lineTo(x, y); b.lineTo(x, y); }
+    e.stroke(); b.stroke();
   }
-  // secondary veins: arching out from the midrib, looping near the margin
+  // veins sweeping out and up from the midrib, each forking once or twice towards the margin
   const n = 8 + ((r() * 4) | 0);
-  for (let k = 0; k < n; k++) {
-    const y0 = H * (1 - (0.05 + ((k + 0.2 + r() * 0.5) / n) * 0.84));
-    for (const side of [-1, 1]) {
-      const rise = H * (0.08 + 0.08 * r()), ex = mid + side * W * (0.4 + r() * 0.06), ey = y0 - rise, bow = 0.12 + r() * 0.14;
-      const loop = r() < 0.3, k1 = 0.1 + r() * 0.2;
-      const path = (c) => {
-        c.beginPath(); c.moveTo(mid, y0);
-        c.quadraticCurveTo(mid + side * W * bow, y0 - rise * k1, ex, ey);
-        if (loop) c.quadraticCurveTo(ex + side * W * 0.03, ey - H * 0.25 / n, ex - side * W * 0.01, ey - H * 0.6 / n);
-      };
-      a.strokeStyle = "rgba(20,40,10,0.22)"; a.lineWidth = W * 0.01; path(a); a.stroke();
-      a.strokeStyle = `rgba(175,205,115,${0.22 + r() * 0.12})`; a.lineWidth = W * 0.0045; path(a); a.stroke();
-      b.strokeStyle = "rgba(50,50,50,0.7)"; b.lineWidth = W * 0.009; path(b); b.stroke();
+  const vein = (x0, y0, ang, len, w, depth) => {
+    let x = x0, y = y0; const pts = [[x, y]];
+    for (let k = 0; k < 6; k++) { ang += (r() - 0.5) * 0.25; x += Math.cos(ang) * len / 6; y += Math.sin(ang) * len / 6; pts.push([x, y]); }
+    for (const [c, col, lw] of [[e, `rgba(225,236,255,${0.55 - depth * 0.15})`, w], [b, "rgba(40,40,40,0.75)", w * 1.6]]) {
+      c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); pts.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.stroke();
     }
+    if (depth < 2) for (let f = 0; f < 2; f++) { const p = pts[2 + ((r() * 3) | 0)]; vein(p[0], p[1], ang + (r() < 0.5 ? -1 : 1) * (0.35 + r() * 0.3), len * 0.5, w * 0.6, depth + 1); }
+  };
+  for (let k = 0; k < n; k++) {
+    const y0 = H * (1 - (0.06 + ((k + 0.2 + r() * 0.5) / n) * 0.84));
+    for (const side of [-1, 1]) vein(mid, y0, side > 0 ? -0.75 - r() * 0.25 : Math.PI + 0.75 + r() * 0.25, W * (0.42 + r() * 0.1), W * 0.006, 0);
   }
-  // the midrib, broad at the stalk and fine at the tip
+  // the midrib and the margin carry the brightest light
   for (let y = H; y > 0; y -= 2) {
-    const k = y / H, w = W * (0.006 + 0.022 * k);
-    a.fillStyle = "rgba(190,210,125,0.85)"; a.fillRect(mid - w / 2, y - 2, w, 3);
-    a.fillStyle = "rgba(235,245,190,0.35)"; a.fillRect(mid - w * 0.15, y - 2, w * 0.3, 3);
-    b.fillStyle = "#1a1a1a"; b.fillRect(mid - w * 0.7, y - 2, w * 1.4, 3);
+    const k = y / H, w = W * (0.006 + 0.014 * k);
+    e.fillStyle = "rgba(240,246,255,0.95)"; e.fillRect(mid - w / 2, y - 2, w, 3);
+    b.fillStyle = "#1a1a1a"; b.fillRect(mid - w * 0.8, y - 2, w * 1.6, 3);
   }
-  // a few small marks of age: tiny brown spots and a worn patch near the edge
-  for (let k = 0; k < 6; k++) {
-    const side = r() < 0.5 ? -1 : 1, x = mid + side * W * (0.3 + r() * 0.17), y = H * (0.1 + r() * 0.8), rr = 1.5 + r() * W * 0.012;
-    a.fillStyle = `rgba(105,80,30,${0.25 + r() * 0.25})`; a.beginPath(); a.arc(x, y, rr, 0, 7); a.fill();
-    b.fillStyle = "rgba(60,60,60,0.6)"; b.beginPath(); b.arc(x, y, rr, 0, 7); b.fill();
-  }
+  for (const x of [0, W - 4]) { const gg = e.createLinearGradient(x === 0 ? 0 : W, 0, x === 0 ? 7 : W - 7, 0); gg.addColorStop(0, "rgba(245,250,255,1)"); gg.addColorStop(1, "rgba(245,250,255,0)"); e.fillStyle = gg; e.fillRect(x === 0 ? 0 : W - 7, 0, 7, H); }
   const map = new THREE.CanvasTexture(cA); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const bump = new THREE.CanvasTexture(cB); bump.anisotropy = 4;
-  return { map, bump };
+  const emi = new THREE.CanvasTexture(cE); emi.colorSpace = THREE.SRGBColorSpace; emi.anisotropy = 4;
+  return { map, bump, emi };
 }
 
 function roughTexture(seed) {
@@ -173,7 +160,7 @@ const TRANSLUCENT = `
 
 function leafMaterial(tex, rough, shared, small) {
   const u = { uOpen: { value: 0 }, uDim: { value: 0 }, uHi: { value: 0 }, uTrans: { value: 1 }, uBackL: shared.uBackL, uBackC: shared.uBackC };
-  const m = new THREE.MeshStandardMaterial({ map: tex.map, bumpMap: tex.bump, bumpScale: small ? 1.6 : 2.2, roughnessMap: rough, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ map: tex.map, bumpMap: tex.bump, bumpScale: small ? 1.0 : 1.4, roughnessMap: rough, roughness: 0.7, metalness: 0, side: THREE.DoubleSide, emissiveMap: tex.emi, emissive: new THREE.Color(0.85, 0.92, 1.0), emissiveIntensity: 1.8 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
@@ -193,9 +180,10 @@ function leafMaterial(tex, rough, shared, small) {
         // the underside is paler and greyer
         if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), 0.3) * vec3(1.25, 1.35, 1.1);
         diffuseColor.rgb *= 1.0 - 0.6 * uDim;`)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance *= 1.0 - 0.7 * uDim;")
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + TRANSLUCENT)
       .replace("#include <opaque_fragment>", `#include <opaque_fragment>
-        gl_FragColor.rgb += vec3(0.9, 0.78, 0.5) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * 0.08 * uHi;`);
+        gl_FragColor.rgb += vec3(0.8, 0.88, 1.0) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * (0.1 + 0.15 * uHi) * (1.0 - 0.7 * uDim);`);
   };
   m.customProgramCacheKey = () => "lifora-leaf";
   return { m, u };
@@ -211,6 +199,17 @@ function petalMaterial(shared) {
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + TRANSLUCENT);
   };
   m.customProgramCacheKey = () => "lifora-petal";
+  return m;
+}
+
+// dark glass whose edges catch the light: a thin bright outline round every stem and stalk
+function rimGlass(side) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x020304, roughness: 0.55, metalness: 0, side: side || THREE.FrontSide });
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", `#include <opaque_fragment>
+      { float f = 1.0 - abs(dot(normal, normalize(vViewPosition))); gl_FragColor.rgb += vec3(0.86, 0.93, 1.0) * (pow(f, 3.5) * 1.8 + 0.02); }`);
+  };
+  m.customProgramCacheKey = () => "lifora-rim";
   return m;
 }
 
@@ -255,7 +254,7 @@ export function createPlant(small, renderer) {
   const pts = [new THREE.Vector3(0, -0.12, 0)];
   [[0.08, 0.6], [-0.06, 1.15], [0.1, 1.7], [-0.1, 2.25], [0.08, 2.8], [-0.07, 3.3], [0.03, 3.8], [0, 4.15]].forEach(([x, y], i) => pts.push(new THREE.Vector3(x, y, (i % 2 ? 0.03 : -0.03))));
   const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
-  const R0 = small ? 0.072 : 0.066;
+  const R0 = small ? 0.05 : 0.045;
   const stemR = (t) => {
     let r = R0 * (1 - t * 0.68) * (1 + 0.35 * Math.exp(-t * 40));
     for (const a of AT) r += R0 * 0.22 * (1 - a * 0.5) * Math.exp(-Math.pow((t - a) / 0.014, 2));
@@ -263,47 +262,87 @@ export function createPlant(small, renderer) {
   };
   const cBase = lin("#5a5226"), cMid = lin("#3c6e24"), cTop = lin("#5c9c32");
   const stemCol = (t) => (t < 0.35 ? mixc(cBase, cMid, ease(t / 0.35)) : mixc(cMid, cTop, ease((t - 0.35) / 0.65)));
-  const stemMat = new THREE.MeshStandardMaterial({ map: bark.map, bumpMap: bark.bump, bumpScale: 1.2, vertexColors: true, roughness: 0.88, metalness: 0 });
+  const stemMat = rimGlass();
   const stemGeo = tubeGeo(curve, small ? 140 : 200, small ? 10 : 16, stemR, stemCol, 14);
   const stem = new THREE.Mesh(stemGeo, stemMat); stem.castShadow = stem.receiveShadow = true; plant.add(stem);
-  const tipCap = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(...cTop), roughness: 0.6 }));
+  const tipCap = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), stemMat);
   plant.add(tipCap);
 
-  /* ---------- roots: thick primaries that branch into finer and finer roots ---------- */
-  const roots = [];
-  const rootMat = new THREE.MeshStandardMaterial({ map: bark.map, bumpMap: bark.bump, bumpScale: 1.5, vertexColors: true, roughness: 0.85, metalness: 0 });
-  const rDark = lin("#4a3218"), rGold = lin("#b88a4c");
-  function growRoot(p0, dir, len, r0, depth, birth, span) {
-    const n = depth === 0 ? 14 : depth === 1 ? 9 : 6, step = len / n, P = [p0.clone()], d = dir.clone().normalize(), p = p0.clone();
-    for (let k = 0; k < n; k++) {
-      d.x += (rnd() - 0.5) * 0.5; d.z += (rnd() - 0.5) * 0.5; d.y += (rnd() - 0.5) * 0.3 - 0.12; d.normalize();
-      p.addScaledVector(d, step); P.push(p.clone());
+  /* ---------- the soil it grows from: a low dark mound, with grains that catch the light ---------- */
+  const soilH = (x, z) => { const r2 = x * x + z * z; return -0.16 + 0.14 * Math.exp(-r2 / 0.4) + 0.012 * Math.sin(x * 5.3 + 1.7) * Math.cos(z * 4.1 - 0.6) + 0.007 * Math.sin(x * 13.7 - z * 9.1) * Math.cos(z * 11.3 + x * 3.7); };
+  {
+    const seg = small ? 110 : 170, geo = new THREE.PlaneGeometry(6, 6, seg, seg); geo.rotateX(-Math.PI / 2);
+    const P = geo.attributes.position, col = new Float32Array(P.count * 3);
+    for (let k = 0; k < P.count; k++) {
+      const x = P.getX(k), z = P.getZ(k), r = Math.hypot(x, z); P.setY(k, soilH(x, z) + (rnd() - 0.5) * 0.012);
+      const f = Math.pow(Math.max(0, 1 - r / 2.0), 1.6) * (0.6 + 0.8 * rnd());
+      col.set([0.03 * f, 0.028 * f, 0.027 * f], k * 3);
     }
-    const c = new THREE.CatmullRomCurve3(P);
-    const g = tubeGeo(c, n * 3, depth === 0 ? (small ? 7 : 9) : 5, (t) => r0 * (1 - t * 0.88), (t) => mixc(rDark, rGold, Math.min(1, t * 0.8 + depth * 0.3)), 3);
-    const m = new THREE.Mesh(g, rootMat); m.castShadow = depth === 0; m.receiveShadow = true;
-    m.userData = { birth, span }; plant.add(m); roots.push(m);
-    if (depth < 2) {
-      const kids = depth === 0 ? (small ? 2 : 3) : (small ? 1 : 2);
-      for (let k = 0; k < kids; k++) {
-        const t = 0.25 + (k / kids) * 0.5 + rnd() * 0.1, at = c.getPointAt(t), tg = c.getTangentAt(t);
-        const side = new THREE.Vector3(rnd() - 0.5, -0.2, rnd() - 0.5).normalize();
-        growRoot(at, tg.clone().multiplyScalar(0.4).add(side), len * (0.42 + rnd() * 0.15), r0 * (1 - t * 0.88) * 0.75, depth + 1, birth + span * t, span * 0.7);
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+    const soil = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    soil.receiveShadow = true; plant.add(soil);
+    const n = small ? 2600 : 5200, pos = new Float32Array(n * 3), dat = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++) {
+      const r = 2.0 * Math.pow(rnd(), 0.85), a = rnd() * 6.283, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      pos.set([x, soilH(x, z) + 0.004, z], k * 3);
+      const glint = rnd() < 0.07 ? 1 : 0;
+      dat.set([glint, rnd() * 6.283, r], k * 3);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("aD", new THREE.BufferAttribute(dat, 3));
+    const grains = new THREE.Points(g, new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uPx: { value: small ? 1.6 : 2.0 }, uShow: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `uniform float uTime, uPx, uShow; attribute vec3 aD; varying float vA; varying vec3 vC;
+        void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float tw = aD.x > 0.5 ? pow(0.5 + 0.5 * sin(uTime * (1.5 + aD.y) + aD.y * 7.0), 6.0) : 1.0;
+          float fade = 1.0 - smoothstep(0.9, 2.0, aD.z);
+          vA = (aD.x > 0.5 ? 1.0 * tw : 0.16) * fade * uShow;
+          vC = mix(vec3(0.85, 0.88, 0.95), vec3(1.0, 0.62, 0.35), exp(-aD.z * aD.z / 0.25));
+          gl_PointSize = uPx * (aD.x > 0.5 ? 2.2 : 1.3) * (4.0 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `varying float vA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vC * vA * smoothstep(0.5, 0.0, d), 1.0); }`
+    }));
+    grains.frustumCulled = false; plant.add(grains); scene.userData.grains = grains;
+  }
+  // a warm glow where the ribbon meets the soil
+  const ember = new THREE.PointLight(0xff8a45, 0, 2.2, 1.6); ember.position.set(0.15, 0.12, 0.2); plant.add(ember);
+
+  /* ---------- a ribbon of warm light winding up round the stem, made of fine parallel threads ---------- */
+  const ribbonU = { uGrow: { value: 0 }, uTime: { value: 0 } };
+  {
+    const N = 160, M = 10, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const s = i / N, t = 0.01 + s * 0.5, c = curve.getPointAt(t), ang = 0.4 + s * Math.PI * 2 * 1.35, rad = 0.26 * (1 - s * 0.6);
+      const w = 0.22 * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.05 + 0.02)), 0.6) + 0.01;
+      const cx = c.x + Math.cos(ang) * rad, cz = c.z + Math.sin(ang) * rad;
+      const tilt = 0.45 + 0.3 * Math.sin(s * 5.0);                       // the band leans and twists as it climbs
+      for (let j = 0; j <= M; j++) {
+        const v = j / M - 0.5;
+        pos.push(cx + Math.cos(ang) * v * w * tilt, c.y + v * w, cz + Math.sin(ang) * v * w * tilt); uv.push(s, j / M);
       }
     }
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: ribbonU, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform float uGrow, uTime; varying vec2 vU;
+        void main() {
+          if (vU.x > uGrow) discard;
+          float threads = pow(abs(sin(vU.y * 3.14159 * 14.0)), 6.0) * 0.8 + 0.12;
+          float edge = smoothstep(0.0, 0.08, vU.y) * smoothstep(1.0, 0.92, vU.y);
+          float rim = exp(-pow((vU.y - 0.5) * 2.0, 8.0) * 0.0) * (smoothstep(0.1, 0.0, vU.y) + smoothstep(0.9, 1.0, vU.y)) * 0.8;
+          float along = smoothstep(0.0, 0.08, vU.x) * (1.0 - smoothstep(0.82, 1.0, vU.x)) * smoothstep(uGrow, uGrow - 0.06, vU.x);
+          vec3 c = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.86, 0.72), 0.35 + 0.35 * sin(vU.x * 9.0 - uTime * 0.6));
+          gl_FragColor = vec4(c * (threads * edge + rim) * along * 1.15, 1.0);
+        }`
+    }));
+    m.frustumCulled = false; plant.add(m);
   }
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2 + rnd() * 0.6;
-    growRoot(new THREE.Vector3(0, -0.1, 0), new THREE.Vector3(Math.cos(a) * 0.75, -0.65, Math.sin(a) * 0.75), 1.0 + rnd() * 0.6, R0 * 0.62, 0, rnd() * 0.12, 0.55);
-  }
-  // the root collar where the roots meet the stem
-  { const s = new THREE.Mesh(new THREE.SphereGeometry(R0 * 1.25, 14, 10), new THREE.MeshStandardMaterial({ map: bark.map, bumpMap: bark.bump, color: new THREE.Color().setRGB(...lin("#4a3a1c")), roughness: 0.85 })); s.scale.y = 0.8; s.position.set(0, -0.1, 0); plant.add(s); roots.collar = s; }
 
   /* ---------- six leaves, each its own shape, on stalks from the nodes ---------- */
   const LEAVES = [];
   const texSets = [leafTextures(101, small), leafTextures(202, small), leafTextures(303, small)];
   const NU = small ? 40 : 56, NV = small ? 12 : 18;
-  const greenMat = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(...lin("#3f7426")), roughness: 0.6, side: THREE.DoubleSide });
+  const greenMat = rimGlass(THREE.DoubleSide);
   AT.forEach((t, i) => {
     const side = i % 2 ? -1 : 1, len = (1.5 - i * 0.12) * (0.93 + rnd() * 0.14) * (small ? 0.95 : 1);
     const shape = { wr: 0.34 + rnd() * 0.1, peak: 0.32 + rnd() * 0.13, tip: 0.6 + rnd() * 0.4, asym: (rnd() - 0.5) * 0.14, arch: 0.12 + rnd() * 0.1, fold: 0.12 + rnd() * 0.08,
@@ -361,7 +400,7 @@ export function createPlant(small, renderer) {
     }
     const g = toGeometry(S), tone = g.attributes.tone, col = new Float32Array(tone.count * 3);
     const deep = lin("#c8325a"), blush = lin("#f2a4a8"), cream = lin("#fbe6c8");
-    for (let k = 0; k < tone.count; k++) { const v = tone.getX(k), c = v < 0.5 ? mixc(cream, blush, v * 2) : mixc(blush, deep, (v - 0.5) * 2); col.set(c, k * 3); }
+    for (let k = 0; k < tone.count; k++) { const v = tone.getX(k), c = v < 0.5 ? mixc(cream, blush, v * 2) : mixc(blush, deep, (v - 0.5) * 2); col.set(c.map((v) => v * 0.22), k * 3); }
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     const mesh = new THREE.Mesh(g, petMat); mesh.scale.setScalar(0.72); mesh.castShadow = true; bud.add(mesh);
     const S2 = Shape(); for (let k = 0; k < 5; k++) petal(S2, { yaw: (k / 5) * Math.PI * 2 + 0.3, len: 0.3, wid: 0.1, cup: 0.25, curl: 0.3, lift: 0.75, round: 0.5, nu: 6, nv: 2 });
@@ -406,10 +445,10 @@ export function createPlant(small, renderer) {
 
   function update(u, t) {
     const G = range(u, PLANT.grow[0], PLANT.grow[1]);
-    // 1. roots spread
-    const rootG = range(G, 0, 0.4);
-    roots.forEach((r) => reveal(r, range(rootG, r.userData.birth, r.userData.birth + r.userData.span)));
-    roots.collar.scale.setScalar(Math.max(0.001, ease(range(G, 0, 0.08)))); roots.collar.scale.y *= 0.8;
+    // 1. the soil glints, the ribbon of light begins to wind upwards
+    const gr = scene.userData.grains.material.uniforms; gr.uTime.value = t; gr.uShow.value = ease(range(u, PLANT.start, PLANT.start + 0.5));
+    ribbonU.uGrow.value = ease(range(G, 0.12, 0.75)) * 1.02; ribbonU.uTime.value = t;
+    ember.intensity = 1.4 * ease(range(G, 0.1, 0.4));
     // 2. the stem rises
     const S = ease(range(G, 0.1, 0.8));
     reveal(stem, S);
@@ -442,7 +481,7 @@ export function createPlant(small, renderer) {
     // 5. the bud forms at the crown
     const b = ease(range(G, 0.76, 1));
     bud.scale.setScalar(Math.max(0.0001, b));
-    petMat.emissiveIntensity = 0.03 + 0.03 * Math.sin(t * 1.3) + ease(range(u, PLANT.bud[0], PLANT.end)) * 1.3;
+    petMat.emissiveIntensity = 0.12 + 0.04 * Math.sin(t * 1.3) + ease(range(u, PLANT.bud[0], PLANT.end)) * 1.3;
     plant.rotation.y = Math.sin(t * 0.12) * 0.06 * (u < PLANT.leaves ? 1 : 0.3);
 
     if (!keys) buildKeys();

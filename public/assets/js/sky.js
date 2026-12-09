@@ -19,14 +19,14 @@ const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 // The right half of a person seated in meditation, front view: hands resting on the knees, legs crossed.
 // x runs right from the centre line, y runs down from the crown; crown to seat is 1. Drawn for Lifora.
 const HALF = [
-  [0, 0], [0.045, 0.008], [0.068, 0.035], [0.076, 0.075], [0.073, 0.11], [0.082, 0.122], [0.076, 0.152], [0.061, 0.182],
-  [0.047, 0.207], [0.046, 0.235], [0.054, 0.26], [0.1, 0.284], [0.16, 0.3], [0.2, 0.316], [0.226, 0.346], [0.238, 0.39],
-  [0.246, 0.45], [0.258, 0.515], [0.282, 0.575], [0.326, 0.615], [0.378, 0.645], [0.428, 0.664], [0.462, 0.652], [0.482, 0.622],
-  [0.506, 0.626], [0.516, 0.656], [0.532, 0.678], [0.522, 0.708], [0.484, 0.72], [0.506, 0.74], [0.536, 0.772], [0.548, 0.81],
-  [0.54, 0.85], [0.508, 0.884], [0.44, 0.91], [0.35, 0.94], [0.25, 0.968], [0.15, 0.988], [0.06, 1.0], [0, 1.0]
+  [0, 0], [0.05, 0.01], [0.078, 0.04], [0.088, 0.08], [0.087, 0.115], [0.097, 0.125], [0.093, 0.16], [0.082, 0.172],
+  [0.075, 0.2], [0.06, 0.225], [0.062, 0.26], [0.075, 0.285], [0.13, 0.3], [0.19, 0.315], [0.232, 0.34], [0.252, 0.38],
+  [0.26, 0.44], [0.268, 0.5], [0.282, 0.56], [0.3, 0.61], [0.35, 0.645], [0.41, 0.672], [0.46, 0.688], [0.488, 0.678],
+  [0.503, 0.652], [0.522, 0.646], [0.536, 0.664], [0.548, 0.69], [0.545, 0.715], [0.52, 0.728], [0.492, 0.736], [0.488, 0.765],
+  [0.49, 0.805], [0.478, 0.845], [0.45, 0.875], [0.39, 0.895], [0.31, 0.915], [0.22, 0.94], [0.14, 0.965], [0.06, 0.985], [0, 0.99]
 ];
 // the gap between the right arm and the body, a hole in the silhouette
-const GAP = [[0.2, 0.415], [0.19, 0.48], [0.176, 0.55], [0.17, 0.62], [0.182, 0.662], [0.226, 0.672], [0.268, 0.664], [0.274, 0.622], [0.248, 0.55], [0.227, 0.47], [0.212, 0.425]];
+const GAP = [[0.2, 0.4], [0.19, 0.47], [0.18, 0.54], [0.17, 0.62], [0.18, 0.68], [0.24, 0.705], [0.3, 0.7], [0.33, 0.688], [0.29, 0.65], [0.265, 0.58], [0.24, 0.5], [0.218, 0.43]];
 const ARM = [-1, -1];
 // the crossed shins inside the lap, as two open lines
 const SHINS = [
@@ -99,7 +99,7 @@ export function createSky(stage, small) {
     const portrait = H > W;
     // the mobile composition leaves room either side of the arms for the names
     // the seated figure is about 1.1 wide for 1 tall
-    const fh = mobile ? Math.min(H * (portrait ? 0.5 : 0.72), W * 0.9 / 1.12) : Math.min(H * 0.64, W * 0.8 / 1.12);
+    const fh = mobile ? Math.min(H * (portrait ? 0.5 : 0.72), W * 0.9 / 1.1) : Math.min(H * 0.66, W * 0.8 / 1.1);
     const cx = W / 2, oy = mobile ? (portrait ? H * 0.42 - fh * 0.5 : H * 0.06) : H * 0.07;
     const toS = ([x, y]) => ({ x: cx + x * fh, y: oy + y * fh });
     const loop = densify(bodyLoop(), 10);
@@ -243,7 +243,7 @@ export function createSky(stage, small) {
       const b = proj(s.ux, s.uy, s.z);
       return { x: s.ax + (b.x - s.ax) * m, y: s.ay + (b.y - s.ay) * m, show, m, k: b.k };
     });
-    g.strokeStyle = "rgb(214,190,140)";
+    g.strokeStyle = "rgb(200,212,240)";
     fig.nlinks.forEach(([a, b]) => {
       const p = pos[a], q = pos[b], l = easeOut(range(q.show, 0.3, 1));
       const keep = 1 - range(Math.max(p.m, q.m), 0.05, 0.55);
@@ -256,8 +256,8 @@ export function createSky(stage, small) {
       const L = fig.loopS, n = L.length, half = Math.floor(n / 2), upto = Math.round(half * draw01);
       const P = (k) => { const o = L[(k + n) % n]; const q = proj((o.x - fig.cx) / fig.fh, (o.y - fig.oy) / fig.fh, 0); return q; };
       g.save();
-      g.strokeStyle = "rgb(214,186,128)"; g.lineWidth = small ? 1.1 : 1.3; g.lineJoin = g.lineCap = "round";
-      g.shadowColor = "rgba(230,195,130,0.9)"; g.shadowBlur = 10;
+      g.strokeStyle = "rgb(222,232,255)"; g.lineWidth = small ? 1.0 : 1.2; g.lineJoin = g.lineCap = "round";
+      g.shadowColor = "rgba(160,190,255,0.9)"; g.shadowBlur = 12;
       g.globalAlpha = (0.55 + 0.25 * bright) * fade;
       for (const dir of [1, -1]) {
         g.beginPath();
@@ -278,11 +278,11 @@ export function createSky(stage, small) {
       if (warm > 0) {
         const c = proj(0, 0.5, 0), R = fig.fh * 0.55 * c.k;
         const grd = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, R);
-        grd.addColorStop(0, "rgba(255,215,150,0.07)"); grd.addColorStop(1, "rgba(255,215,150,0)");
+        grd.addColorStop(0, "rgba(150,175,255,0.06)"); grd.addColorStop(1, "rgba(150,175,255,0)");
         g.globalAlpha = warm; g.fillStyle = grd; g.fillRect(c.x - R, c.y - R, R * 2, R * 2);
       }
     }
-    N.forEach((s, i) => { const p = pos[i]; star(p.x, p.y, (2.0 + 0.5 * bright) * p.k, p.show * fade * (0.85 + 0.15 * Math.sin(t * 1.1 + s.ph)), "gold"); });
+    N.forEach((s, i) => { const p = pos[i]; star(p.x, p.y, (2.0 + 0.5 * bright) * p.k, p.show * fade * (0.85 + 0.15 * Math.sin(t * 1.1 + s.ph)), "white"); });
 
     // the names sit just above their stars, and let go as the stars move into the body
     g.globalCompositeOperation = "source-over";
