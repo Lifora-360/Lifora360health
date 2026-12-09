@@ -1,7 +1,7 @@
 /* Lifora opening intro: petals and leaves drift up out of the garden and settle into the emblem.
    A copy of the emblem then drops down and opens into the name, and the tagline appears.
    Original work. Skipped for reduced motion. */
-export function playIntro(mark) {
+export function playIntro(mark, opts = {}) {
   if (!mark || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const img = mark.querySelector("img"), h1 = mark.querySelector("h1"), tag = mark.querySelector("p");
   if (!img || !h1) return;
@@ -70,6 +70,8 @@ export function playIntro(mark) {
       mark.classList.add("emblem-in");
       cv.style.transition = "opacity .6s ease"; cv.style.opacity = "0";
       setTimeout(() => cv.remove(), 700);
+      // on the space home page the name and tagline arrive with scrolling instead
+      if (opts.logoOnly) { setTimeout(finish, 700); return; }
       // a copy of the emblem drops down and opens into the name
       const copy = img.cloneNode(); copy.className = "intro-drop"; copy.alt = "";
       const hb = h1.getBoundingClientRect(), mb = mark.getBoundingClientRect();

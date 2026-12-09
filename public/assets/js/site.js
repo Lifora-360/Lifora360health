@@ -59,18 +59,37 @@ var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "asse
   }
 
   /* the page background drifts between soft garden tones, never hard blocks */
-  var TONES = { paper: "#FBF7F0", sage: "#ECF2EC", cream: "#F5ECDD", dawn: "#F8EEE8", forest: "#0B1912" };
+  var TONES = { space: "#000000", paper: "#FBF7F0", sage: "#ECF2EC", cream: "#F5ECDD", dawn: "#F8EEE8", forest: "#0B1912" };
   var toned = [].slice.call(document.querySelectorAll("[data-tone]")), curTone = null;
   var photos = [].slice.call(document.querySelectorAll(".photo.parallax"));
   function toneAndDrift(vh) {
     var t = "paper";
     for (var i = 0; i < toned.length; i++) { var r = toned[i].getBoundingClientRect(); if (r.top < vh * 0.55 && r.bottom > vh * 0.55) { t = toned[i].getAttribute("data-tone"); break; } }
-    if (t !== curTone) { curTone = t; document.body.style.backgroundColor = TONES[t] || TONES.paper; document.body.classList.toggle("dark", t === "forest"); }
+    if (t !== curTone) { curTone = t; document.body.style.backgroundColor = TONES[t] || TONES.paper; document.body.classList.toggle("dark", t === "forest" || t === "space"); }
     if (!reduce) photos.forEach(function (ph) { var r = ph.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return; var k = (r.top + r.height / 2 - vh / 2) / vh; var inner = ph.querySelector("img, .ph-fill"); if (inner) inner.style.transform = "translateY(" + (k * -30).toFixed(1) + "px) scale(1.08)"; });
   }
   var ticking = false;
   window.addEventListener("scroll", function () { if (!ticking) { ticking = true; raf(function () { ticking = false; onScroll(); }); } }, { passive: true });
   window.addEventListener("resize", function () { if (tangle) layoutTangle(); onScroll(); });
+
+  /* ---------- the space home page: a 3D journey when the device can draw it, still words otherwise ---------- */
+  var space = document.querySelector(".space"), loader = document.querySelector(".loader");
+  if (space) {
+    var gl3d = !reduce && (function () { try { var c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; } })();
+    var still = function () {
+      if (still.done) return; still.done = true;
+      space.classList.remove("live"); space.classList.add("still");
+      if (loader) loader.classList.add("gone");
+      if (dockWrap) dockWrap.classList.remove("hidden");
+    };
+    if (gl3d) {
+      space.classList.add("live");
+      window.__liforaSpaceFail = still;
+      var sm = document.createElement("script"); sm.type = "module"; sm.src = SCRIPT_BASE + "space.js"; sm.onerror = still;
+      document.head.appendChild(sm);
+      setTimeout(function () { if (!space.classList.contains("ready")) still(); }, 15000);
+    } else still();
+  }
 
   /* ---------- opening garden: line-drawn stems grow up from the ground ---------- */
   var canvas = document.querySelector(".opening canvas");
