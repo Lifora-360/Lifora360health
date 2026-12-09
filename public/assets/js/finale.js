@@ -110,6 +110,26 @@ export function createFinale(stage, small) {
         tags[i].style.transform = `translate(${q.x.toFixed(1)}px, ${(q.y + 18).toFixed(1)}px) translateX(-50%)`;
       });
       const linked = ease(range(u, FIN.people + 1.4, FIN.people + 1.8));
+      // once all are linked: soft pulses travel along each link, to you and back, and a faint ring joins the four
+      if (linked > 0) {
+        const Q = PEOPLE.map(P);
+        g.globalAlpha = 0.16 * linked * (1 - out); g.strokeStyle = "#E9DCC0"; g.lineWidth = 0.8;
+        Q.forEach((q, i) => {
+          const n = Q[(i + 1) % Q.length], mx = (q.x + n.x) / 2, my = (q.y + n.y) / 2;
+          const cx = mx + (mx - pc.x) * 0.35, cy = my + (my - pc.y) * 0.35;
+          g.beginPath(); g.moveTo(q.x, q.y); g.quadraticCurveTo(cx, cy, n.x, n.y); g.stroke();
+        });
+        Q.forEach((q, i) => {
+          for (const dir of [1, -1]) {
+            const k = ((t * 0.28 + i * 0.27 + (dir < 0 ? 0.5 : 0)) % 1), f = dir > 0 ? k : 1 - k;
+            const x = q.x + (pc.x - q.x) * f, y = q.y + (pc.y - q.y) * f;
+            const a = Math.sin(Math.PI * k) * linked * (1 - out) * (dir > 0 ? 0.9 : 0.5);
+            g.globalAlpha = a; g.fillStyle = "#FFF1D6"; g.shadowColor = "rgba(255,220,160,1)"; g.shadowBlur = 10;
+            g.beginPath(); g.arc(x, y, dir > 0 ? 1.8 : 1.3, 0, 6.283); g.fill(); g.shadowBlur = 0;
+          }
+        });
+        g.globalAlpha = 1;
+      }
       star(pc.x, pc.y, 3.4 + linked * 1.2 + Math.sin(t * 1.1) * 0.3, you, true);
       tags[4].style.opacity = (you * (0.6 + 0.4 * linked)).toFixed(3);
       tags[4].style.transform = `translate(${pc.x.toFixed(1)}px, ${(pc.y + 22).toFixed(1)}px) translateX(-50%)`;

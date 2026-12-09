@@ -387,7 +387,7 @@ function start() {
   composer.addPass(new OutputPass());
 
   const sky = createSky(stage, small);
-  const plant = createPlant(small);
+  const plant = createPlant(small, renderer);
   const finale = createFinale(stage, small);
   space.style.height = (END + 1) * 100 + "vh";
 
@@ -484,8 +484,9 @@ function start() {
     uniforms.uThrough.value = t * 0.15 * d + thr * thr * 26;
     terrain.visible = d < 0.55;
     drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - range(us, 4.4, 4.8));
-    bloom.strength = 0.6 + d * 0.1;
     const inPlant = us > PLANT.start;
+    // the plant is lit like a photograph: almost no bloom, except for the glowing bud at the end
+    bloom.strength = inPlant ? 0.08 + 0.6 * ease(range(us, PLANT.bud[0], PLANT.end)) : 0.6 + d * 0.1;
     const glOn = us < 4.8 || (inPlant && us < PLANT.end + 0.05);
     canvas.style.opacity = (inPlant ? ease(range(us, PLANT.start, PLANT.start + 0.4)) * (1 - ease(range(us, PLANT.end - 0.25, PLANT.end))) : 1 - ease(range(us, 4.35, 4.8))).toFixed(3);
     if (inPlant) { plant.update(us, t); scenePass.scene = plant.scene; scenePass.camera = plant.camera; } else { scenePass.scene = scene; scenePass.camera = camera; }
