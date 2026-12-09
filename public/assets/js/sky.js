@@ -16,25 +16,30 @@ const range = (u, a, b) => clamp((u - a) / (b - a), 0, 1);
 const ease = (x) => x * x * (3 - 2 * x);
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 
-// The right half of a standing figure, front view, arms relaxed a little away from the body.
-// x runs right from the centre line, y runs down from the crown; the figure is 1 tall.
+// The right half of a person seated in meditation, front view: hands resting on the knees, legs crossed.
+// x runs right from the centre line, y runs down from the crown; crown to seat is 1. Drawn for Lifora.
 const HALF = [
-  [0, 0], [0.04, 0.008], [0.058, 0.032], [0.062, 0.066], [0.056, 0.096], [0.044, 0.118], [0.031, 0.134], [0.033, 0.152],
-  [0.07, 0.17], [0.114, 0.181], [0.143, 0.198], [0.157, 0.232], [0.161, 0.28], [0.164, 0.33], [0.168, 0.38], [0.172, 0.43],
-  [0.172, 0.476], [0.178, 0.5], [0.181, 0.533], [0.171, 0.561], [0.155, 0.556], [0.149, 0.522], [0.146, 0.49], [0.142, 0.44],
-  [0.135, 0.38], [0.128, 0.322], [0.121, 0.272], [0.113, 0.3], [0.104, 0.35], [0.1, 0.39], [0.107, 0.43], [0.115, 0.47],
-  [0.117, 0.505], [0.112, 0.56], [0.104, 0.62], [0.094, 0.68], [0.088, 0.722], [0.09, 0.765], [0.087, 0.815], [0.077, 0.872],
-  [0.067, 0.922], [0.066, 0.95], [0.076, 0.974], [0.068, 0.99], [0.04, 0.992], [0.029, 0.974], [0.03, 0.94], [0.033, 0.9],
-  [0.036, 0.84], [0.033, 0.78], [0.029, 0.72], [0.025, 0.66], [0.017, 0.6], [0.007, 0.548], [0, 0.538]
+  [0, 0], [0.045, 0.008], [0.068, 0.035], [0.076, 0.075], [0.073, 0.11], [0.082, 0.122], [0.076, 0.152], [0.061, 0.182],
+  [0.047, 0.207], [0.046, 0.235], [0.054, 0.26], [0.1, 0.284], [0.16, 0.3], [0.2, 0.316], [0.226, 0.346], [0.238, 0.39],
+  [0.246, 0.45], [0.258, 0.515], [0.282, 0.575], [0.326, 0.615], [0.378, 0.645], [0.428, 0.664], [0.462, 0.652], [0.482, 0.622],
+  [0.506, 0.626], [0.516, 0.656], [0.532, 0.678], [0.522, 0.708], [0.484, 0.72], [0.506, 0.74], [0.536, 0.772], [0.548, 0.81],
+  [0.54, 0.85], [0.508, 0.884], [0.44, 0.91], [0.35, 0.94], [0.25, 0.968], [0.15, 0.988], [0.06, 1.0], [0, 1.0]
 ];
-const ARM = [10, 26];     // the arm points in HALF, shoulder to armpit
+// the gap between the right arm and the body, a hole in the silhouette
+const GAP = [[0.2, 0.415], [0.19, 0.48], [0.176, 0.55], [0.17, 0.62], [0.182, 0.662], [0.226, 0.672], [0.268, 0.664], [0.274, 0.622], [0.248, 0.55], [0.227, 0.47], [0.212, 0.425]];
+const ARM = [-1, -1];
+// the crossed shins inside the lap, as two open lines
+const SHINS = [
+  [[-0.46, 0.86], [-0.3, 0.83], [-0.1, 0.83], [0.08, 0.86], [0.2, 0.9]],
+  [[0.47, 0.85], [0.32, 0.875], [0.12, 0.905], [-0.06, 0.93], [-0.16, 0.95]]
+];     // the arm points in HALF, shoulder to armpit
 
 // the problems, and where each one lives in the body
 const NAMED = [
-  ["Sugar", 0.004, 0.318], ["Blood pressure", -0.046, 0.212], ["Weight", -0.058, 0.41], ["Gut", -0.03, 0.358],
-  ["Sleep", -0.024, 0.09], ["Thyroid", 0.006, 0.148], ["Fatty liver", 0.048, 0.298], ["Cholesterol", 0.05, 0.226],
-  ["Mood", 0.026, 0.094], ["Energy", -0.004, 0.262], ["Migraine", -0.03, 0.042], ["Bloating", 0.042, 0.362],
-  ["PMOS", 0.002, 0.452], ["Acidity", -0.038, 0.29], ["Focus", 0.03, 0.046], ["Food intolerance", 0.01, 0.4]
+  ["Sugar", 0.004, 0.505], ["Blood pressure", -0.072, 0.36], ["Weight", -0.112, 0.622], ["Gut", -0.062, 0.556],
+  ["Sleep", -0.026, 0.132], ["Thyroid", 0.004, 0.246], ["Fatty liver", 0.08, 0.47], ["Cholesterol", 0.076, 0.372],
+  ["Mood", 0.03, 0.136], ["Energy", -0.004, 0.418], ["Migraine", -0.032, 0.072], ["Bloating", 0.066, 0.566],
+  ["PMOS", 0.004, 0.72], ["Acidity", -0.07, 0.468], ["Focus", 0.034, 0.074], ["Food intolerance", 0.012, 0.616]
 ];
 
 function bodyLoop() {
@@ -93,8 +98,9 @@ export function createSky(stage, small) {
     mobile = small || W < 700;
     const portrait = H > W;
     // the mobile composition leaves room either side of the arms for the names
-    const fh = mobile ? Math.min(H * (portrait ? 0.6 : 0.8), (W / 2 - 100) / 0.19) : Math.min(H * 0.72, W * 1.1);
-    const cx = W / 2, oy = mobile ? H * (portrait ? 0.1 : 0.06) : H * 0.07;
+    // the seated figure is about 1.1 wide for 1 tall
+    const fh = mobile ? Math.min(H * (portrait ? 0.5 : 0.72), W * 0.9 / 1.12) : Math.min(H * 0.64, W * 0.8 / 1.12);
+    const cx = W / 2, oy = mobile ? (portrait ? H * 0.42 - fh * 0.5 : H * 0.06) : H * 0.07;
     const toS = ([x, y]) => ({ x: cx + x * fh, y: oy + y * fh });
     const loop = densify(bodyLoop(), 10);
     const path = new Path2D(); loop.forEach(([x, y], i) => (i ? path.lineTo(x * 1000, y * 1000) : path.moveTo(x * 1000, y * 1000))); path.closePath();
@@ -173,7 +179,7 @@ export function createSky(stage, small) {
       pool.forEach((p) => { if (p.k === "i" && p.i === i) return; const d = Math.hypot(p.s.ux - s.ux, p.s.uy - s.uy); if (d < bd) { bd = d; best = p; } });
       if (best && bd < gin * 1.6 && rnd() < 0.7) ilinks.push([i, best]);
     });
-    fig = { fh, cx, oy, toS, loopS: loop.map(toS), named, nlinks, blinks, outline, olinks, inner, ilinks, fs, chest: toS([0, 0.25]) };
+    fig = { fh, cx, oy, toS, loopS: loop.map(toS), named, nlinks, blinks, outline, olinks, inner, ilinks, fs, chest: toS([0, 0.4]), holes: [GAP, GAP.map(([x, y]) => [-x, y])].map((h) => densify(h, 8).map(toS)), shins: SHINS.map((l) => l.map(toS)) };
   }
 
   function resize() {
@@ -258,11 +264,19 @@ export function createSky(stage, small) {
         for (let k = 0; k <= upto; k++) { const q = P(dir * k); k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }
         g.stroke();
       }
+      // the spaces between the arms and the body close last
+      const hk = range(draw01, 0.55, 1);
+      if (hk > 0) for (const h of fig.holes) {
+        const m = Math.round(h.length * hk);
+        g.beginPath();
+        for (let k = 0; k <= m; k++) { const o = h[k % h.length], q = proj((o.x - fig.cx) / fig.fh, (o.y - fig.oy) / fig.fh, 0); k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }
+        g.stroke();
+      }
       g.restore();
       // a faint warmth inside once it is whole
       const warm = range(draw01, 0.7, 1) * fade;
       if (warm > 0) {
-        const c = proj(0, 0.3, 0), R = fig.fh * 0.45 * c.k;
+        const c = proj(0, 0.5, 0), R = fig.fh * 0.55 * c.k;
         const grd = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, R);
         grd.addColorStop(0, "rgba(255,215,150,0.07)"); grd.addColorStop(1, "rgba(255,215,150,0)");
         g.globalAlpha = warm; g.fillStyle = grd; g.fillRect(c.x - R, c.y - R, R * 2, R * 2);

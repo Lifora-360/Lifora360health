@@ -47,18 +47,15 @@ export function createFinale(stage, small) {
   }
   resize(); window.addEventListener("resize", resize);
 
+  // a star like the ones in the sky around it: a bright point with only a faint glow, no rays
   function star(x, y, r, a, warm) {
     if (a <= 0) return;
-    g.globalAlpha = a;
-    const h = g.createRadialGradient(x, y, 0, x, y, r * 7);
-    h.addColorStop(0, warm ? "rgba(255,226,170,0.6)" : "rgba(220,230,255,0.55)"); h.addColorStop(1, "rgba(220,230,255,0)");
-    g.fillStyle = h; g.beginPath(); g.arc(x, y, r * 7, 0, 6.283); g.fill();
-    g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
-    // four soft rays on the brightest
-    if (r > 2.5) {
-      g.globalAlpha = a * 0.5; g.strokeStyle = "#fff"; g.lineWidth = 0.8;
-      g.beginPath(); g.moveTo(x - r * 6, y); g.lineTo(x + r * 6, y); g.moveTo(x, y - r * 6); g.lineTo(x, y + r * 6); g.stroke();
-    }
+    const R = Math.min(r, 2.6) * 0.85;
+    g.globalAlpha = a * 0.5;
+    const h = g.createRadialGradient(x, y, 0, x, y, R * 4);
+    h.addColorStop(0, warm ? "rgba(255,230,185,0.55)" : "rgba(225,232,255,0.5)"); h.addColorStop(1, "rgba(225,232,255,0)");
+    g.fillStyle = h; g.beginPath(); g.arc(x, y, R * 4, 0, 6.283); g.fill();
+    g.globalAlpha = a; g.fillStyle = warm ? "#FFF4DE" : "#fff"; g.beginPath(); g.arc(x, y, R, 0, 6.283); g.fill();
   }
 
   let shown = false;
