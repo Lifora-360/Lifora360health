@@ -402,7 +402,8 @@ html:not(.js) .loader { display: none; }
 .space .beat.top { top: 24%; }
 .space .beat.top .label { color: #E9CF9E; }
 .fin-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.fin-tag { position: absolute; left: 0; top: 0; font-size: var(--s-small); letter-spacing: 0.18em; text-transform: uppercase; color: rgba(243, 241, 236, 0.78); white-space: nowrap; opacity: 0; }
+.fin-tag { position: absolute; left: 0; top: 0; font-family: "Cormorant Garamond", Cormorant, Georgia, serif; font-size: 1.3rem; font-weight: 400; letter-spacing: 0.01em; color: #F3F1EC; white-space: nowrap; opacity: 0; }
+.fin-tag.you { font-style: italic; font-size: 1.45rem; }
 .fin-tag.you { color: #E9CF9E; }
 .fin-portal { position: absolute; left: 0; top: 0; width: 0; height: 0; text-decoration: none; color: #F3F1EC; opacity: 0; }
 .fin-portal::before { content: ""; position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; border-radius: 50%; }
@@ -416,7 +417,7 @@ html:not(.js) .loader { display: none; }
 @media (hover: hover) and (pointer: fine) { .fin-portal:hover .haze { opacity: 1; transform: translate(-50%, -88%) scale(1); } .fin-portal:hover .fin-name { color: #E9CF9E; } }
 .fin-portal:focus-visible .haze { opacity: 1; transform: translate(-50%, -88%) scale(1); }
 .space.still .fin-layer { display: none; }
-@media (max-width: 820px) { .fin-portal .fin-name { font-size: 1.1rem; top: 24px; } .fin-tag { font-size: 0.7rem; letter-spacing: 0.12em; } }
+@media (max-width: 820px) { .fin-portal .fin-name { font-size: 1.1rem; top: 24px; } .fin-tag { font-size: 1.05rem; } .fin-tag.you { font-size: 1.15rem; } }
 @media (max-width: 820px) { .space .beat.corner { top: 13%; left: 6vw; } .space .beat.leaf { top: 25%; } }
 /* one colour per page (Prakash, 2026-12-09): Journey alice blue, About cosmic latte, Contact honeydew, 404 magnolia */
 body[data-page="how"] { background: #F0F8FF; --paper: #F0F8FF; }

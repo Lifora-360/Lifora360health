@@ -9,12 +9,16 @@ const ease = (x) => x * x * (3 - 2 * x);
 
 export const FIN = { start: 17.05, people: 17.6, peopleOut: [19.55, 20.0], field: [19.8, 21.5], portals: 21.45, visit: 22.0, end: 25.2 };
 
+// a real constellation, not a diagram: four named stars, a few small unnamed ones, and you a little off centre.
+// each person reaches you along their own crooked path; two short tails give it the shape of a sky figure
 const PEOPLE = [
-  { name: "Your doctor", x: -0.95, y: -0.62 },
-  { name: "Your health coach", x: 0.9, y: -0.78 },
-  { name: "Support team", x: 1.05, y: 0.5 },
-  { name: "Your care manager", x: -0.72, y: 0.86 }
+  { name: "Your doctor", tag: "left", x: -0.98, y: -0.5, path: [[-0.46, -0.22]] },
+  { name: "Your health coach", tag: "left", x: 0.58, y: -0.96, path: [[0.4, -0.38]] },
+  { name: "Support team", tag: "above", x: 1.12, y: 0.3, path: [[0.62, 0.42]] },
+  { name: "Your care manager", tag: "below", x: -0.5, y: 0.98, path: [[-0.18, 0.58]] }
 ];
+const YOU = { x: 0.06, y: 0.1 };
+const TAILS = [[[-0.98, -0.5], [-0.8, -1.0], [-0.55, -1.25]], [[1.12, 0.3], [1.38, 0.72]], [[0.58, -0.96], [0.98, -1.12]]];
 const PAGES = [
   { href: "how-it-works.html", name: "Journey", glimpse: "The <em>journey.</em>", tint: "240,248,255", x: 0.2 },
   { href: "about.html", name: "About us", glimpse: "How Lifora <em>began.</em>", tint: "255,248,231", x: 0.5 },
@@ -88,38 +92,59 @@ export function createFinale(stage, small) {
     /* -- your people -- */
     const out = ease(range(u, FIN.peopleOut[0], FIN.peopleOut[1]));
     const pc = { x: small ? W * 0.5 : W * 0.64, y: small ? H * 0.6 : H * 0.52 };
-    const pr = Math.min(small ? W * 0.36 : W * 0.2, H * 0.27);
+    const pr = Math.min(small ? W * 0.27 : W * 0.2, H * 0.27);
     const zoomP = 1 + out * 3;
     const P = (p) => ({ x: pc.x + p.x * pr * zoomP, y: pc.y + p.y * pr * zoomP });
     const you = range(u, FIN.people, FIN.people + 0.3) * (1 - out);
     tags.forEach((el) => (el.style.opacity = 0));
     if (you > 0) {
+      const Y = P(YOU);
+      const lineStyle = () => { g.strokeStyle = "#E9DCC0"; g.lineWidth = 1; g.shadowColor = "rgba(255,220,160,0.8)"; g.shadowBlur = 7; };
+      // draw a polyline up to fraction l of its length
+      const partial = (pts, l) => {
+        const seg = []; let tot = 0;
+        for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); seg.push(d); tot += d; }
+        let left = tot * l; g.beginPath(); g.moveTo(pts[0].x, pts[0].y);
+        for (let k = 1; k < pts.length && left > 0; k++) {
+          const f = Math.min(1, left / seg[k - 1]); left -= seg[k - 1];
+          g.lineTo(pts[k - 1].x + (pts[k].x - pts[k - 1].x) * f, pts[k - 1].y + (pts[k].y - pts[k - 1].y) * f);
+        }
+        g.stroke();
+        return { seg, tot };
+      };
+      const paths = PEOPLE.map((p) => [P(p), ...p.path.map(([x, y]) => P({ x, y })), Y]);
       PEOPLE.forEach((p, i) => {
         const s = FIN.people + 0.25 + i * 0.25, a = range(u, s, s + 0.3) * (1 - out);
         const l = ease(range(u, s + 0.2, s + 0.75));
-        const q = P(p);
-        if (l > 0) {
-          g.globalAlpha = a * 0.6; g.strokeStyle = "#E9DCC0"; g.lineWidth = 1.1; g.shadowColor = "rgba(255,220,160,0.8)"; g.shadowBlur = 8;
-          g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + (pc.x - q.x) * l, q.y + (pc.y - q.y) * l); g.stroke(); g.shadowBlur = 0;
-        }
+        const pts = paths[i];
+        if (l > 0) { g.globalAlpha = a * 0.55; lineStyle(); partial(pts, l); g.shadowBlur = 0; }
+        // the small stars along the way light as the line reaches them
+        for (let k = 1; k < pts.length - 1; k++) star(pts[k].x, pts[k].y, 1.7 + Math.sin(t * 1.7 + i + k) * 0.2, a * range(l, 0.25, 0.5), false);
+        const q = pts[0];
         star(q.x, q.y, 2.8 + Math.sin(t * 1.4 + i) * 0.3, a, false);
         tags[i].style.opacity = a.toFixed(3);
-        tags[i].style.transform = `translate(${q.x.toFixed(1)}px, ${(q.y + 18).toFixed(1)}px) translateX(-50%)`;
+        // the name sits on the side away from its lines, and never runs off the screen
+        const el = tags[i], tw = el.offsetWidth, th = el.offsetHeight, side = small && p.tag === "left" ? "above" : p.tag;
+        let lx = side === "left" ? q.x - 14 - tw : side === "right" ? q.x + 14 : q.x - tw / 2;
+        const ly = side === "above" ? q.y - 12 - th : side === "below" ? q.y + 12 : q.y - th / 2;
+        lx = clamp(lx, 10, W - 10 - tw);
+        el.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px)`;
       });
       const linked = ease(range(u, FIN.people + 1.4, FIN.people + 1.8));
-      // once all are linked: soft pulses travel along each link, to you and back, and a faint ring joins the four
+      // once all are linked: the tails fill in, and soft pulses travel each path to you and back
       if (linked > 0) {
-        const Q = PEOPLE.map(P);
-        g.globalAlpha = 0.16 * linked * (1 - out); g.strokeStyle = "#E9DCC0"; g.lineWidth = 0.8;
-        Q.forEach((q, i) => {
-          const n = Q[(i + 1) % Q.length], mx = (q.x + n.x) / 2, my = (q.y + n.y) / 2;
-          const cx = mx + (mx - pc.x) * 0.35, cy = my + (my - pc.y) * 0.35;
-          g.beginPath(); g.moveTo(q.x, q.y); g.quadraticCurveTo(cx, cy, n.x, n.y); g.stroke();
+        TAILS.forEach((tl, i) => {
+          const pts = tl.map(([x, y]) => P({ x, y }));
+          g.globalAlpha = 0.4 * linked * (1 - out); lineStyle(); partial(pts, linked); g.shadowBlur = 0;
+          for (let k = 1; k < pts.length; k++) star(pts[k].x, pts[k].y, 1.5 + k * 0.2, linked * (1 - out) * range(linked, 0.3 * k, 0.3 * k + 0.4), false);
         });
-        Q.forEach((q, i) => {
+        paths.forEach((pts, i) => {
+          const seg = []; let tot = 0;
+          for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); seg.push(d); tot += d; }
           for (const dir of [1, -1]) {
-            const k = ((t * 0.28 + i * 0.27 + (dir < 0 ? 0.5 : 0)) % 1), f = dir > 0 ? k : 1 - k;
-            const x = q.x + (pc.x - q.x) * f, y = q.y + (pc.y - q.y) * f;
+            const k = ((t * 0.24 + i * 0.27 + (dir < 0 ? 0.5 : 0)) % 1), f = dir > 0 ? k : 1 - k;
+            let left = tot * f, j = 0; while (j < seg.length - 1 && left > seg[j]) { left -= seg[j]; j++; }
+            const ff = Math.min(1, left / seg[j]), x = pts[j].x + (pts[j + 1].x - pts[j].x) * ff, y = pts[j].y + (pts[j + 1].y - pts[j].y) * ff;
             const a = Math.sin(Math.PI * k) * linked * (1 - out) * (dir > 0 ? 0.9 : 0.5);
             g.globalAlpha = a; g.fillStyle = "#FFF1D6"; g.shadowColor = "rgba(255,220,160,1)"; g.shadowBlur = 10;
             g.beginPath(); g.arc(x, y, dir > 0 ? 1.8 : 1.3, 0, 6.283); g.fill(); g.shadowBlur = 0;
@@ -127,9 +152,9 @@ export function createFinale(stage, small) {
         });
         g.globalAlpha = 1;
       }
-      star(pc.x, pc.y, 3.4 + linked * 1.2 + Math.sin(t * 1.1) * 0.3, you, true);
+      star(Y.x, Y.y, 3.4 + linked * 1.2 + Math.sin(t * 1.1) * 0.3, you, true);
       tags[4].style.opacity = (you * (0.6 + 0.4 * linked)).toFixed(3);
-      tags[4].style.transform = `translate(${pc.x.toFixed(1)}px, ${(pc.y + 22).toFixed(1)}px) translateX(-50%)`;
+      tags[4].style.transform = `translate(${Y.x.toFixed(1)}px, ${(Y.y + 16).toFixed(1)}px) translateX(-50%)`;
     }
 
     /* -- three bright stars, and a close look at each in turn -- */

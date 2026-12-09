@@ -120,10 +120,11 @@ function leafGeo(p, NU, NV) {
   const q = Math.log(0.5) / Math.log(p.peak);
   for (let a = 0; a <= NU; a++) {
     const u = a / NU;
-    let w = p.wr * Math.pow(Math.sin(Math.PI * Math.pow(u, q)), 0.78);
-    w *= 1 - p.tip * smooth(0.62, 1, u) * 0.4;                         // a drawn-out drip tip
-    w *= 1 - 0.25 * (1 - smooth(0, 0.08, u));                          // narrows into the stalk
-    const midY = -p.arch * u * u + 0.04 * Math.sin(u * 3.1) * p.arch;
+    // rounded base, wide body and a long pointed tip with a slight pinch before it
+    const prof = u <= 0 || u >= 1 ? 0 : Math.pow(Math.sin(Math.min(u * 2.2, Math.PI * 0.5)), 0.75) * Math.pow(1 - u, 1.38) * (1 - 0.18 * Math.exp(-Math.pow((u - 0.86) / 0.08, 2)));
+    let w = p.wr * 0.9 * prof;
+    // rises from the stalk, then arches gently down towards the tip
+    const midY = Math.sin(u * Math.PI * 0.82) * p.arch - Math.pow(u, 2.3) * p.arch * 0.85 + Math.sin(u * Math.PI * 2) * 0.012 * u;
     for (let b = 0; b <= NV; b++) {
       const v = (b / NV) * 2 - 1, side = v < 0 ? -1 : 1, e = Math.abs(v);
       // each margin has its own slight irregularity
@@ -191,7 +192,7 @@ function leafMaterial(tex, rough, shared, small) {
 
 function petalMaterial(shared) {
   const u = { uTrans: { value: 1.4 }, uBackL: shared.uBackL, uBackC: shared.uBackC };
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0, side: THREE.DoubleSide, emissive: new THREE.Color(1, 0.55, 0.5), emissiveIntensity: 0 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0, side: THREE.DoubleSide, emissive: new THREE.Color(1, 0.55, 0.22), emissiveIntensity: 0 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = sh.fragmentShader
@@ -250,13 +251,13 @@ export function createPlant(small, renderer) {
   const bark = barkTextures(5), rough = roughTexture(9);
 
   /* ---------- the stem: zigzags a little at each node, swells at the nodes, tapers to the crown ---------- */
-  const AT = [0.15, 0.28, 0.41, 0.54, 0.66, 0.77];
+  const AT = [0.19, 0.28, 0.43, 0.54, 0.67, 0.77];
   const pts = [new THREE.Vector3(0, -0.12, 0)];
-  [[0.08, 0.6], [-0.06, 1.15], [0.1, 1.7], [-0.1, 2.25], [0.08, 2.8], [-0.07, 3.3], [0.03, 3.8], [0, 4.15]].forEach(([x, y], i) => pts.push(new THREE.Vector3(x, y, (i % 2 ? 0.03 : -0.03))));
+  [[0.02, 0.0, 0.0], [0.03, 0.66, 0.05], [-0.11, 1.38, -0.03], [0.1, 2.16, 0.06], [-0.08, 2.94, -0.04], [0.04, 3.6, 0.02], [-0.01, 4.12, 0]].forEach(([x, y, z]) => pts.push(new THREE.Vector3(x, y, z)));
   const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
   const R0 = small ? 0.05 : 0.045;
   const stemR = (t) => {
-    let r = R0 * (1 - t * 0.68) * (1 + 0.35 * Math.exp(-t * 40));
+    let r = R0 * (1.25 - 0.8 * Math.pow(t, 0.85)) * (1 + 0.25 * Math.exp(-t * 40));
     for (const a of AT) r += R0 * 0.22 * (1 - a * 0.5) * Math.exp(-Math.pow((t - a) / 0.014, 2));
     return r;
   };
@@ -308,10 +309,10 @@ export function createPlant(small, renderer) {
   /* ---------- a ribbon of warm light winding up round the stem, made of fine parallel threads ---------- */
   const ribbonU = { uGrow: { value: 0 }, uTime: { value: 0 } };
   {
-    const N = 160, M = 10, pos = [], uv = [], idx = [];
+    const N = 240, M = 10, pos = [], uv = [], idx = [];
     for (let i = 0; i <= N; i++) {
-      const s = i / N, t = 0.01 + s * 0.5, c = curve.getPointAt(t), ang = 0.4 + s * Math.PI * 2 * 1.35, rad = 0.26 * (1 - s * 0.6);
-      const w = 0.22 * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.05 + 0.02)), 0.6) + 0.01;
+      const s = i / N, t = 0.01 + s * 0.75, c = curve.getPointAt(t), ang = -0.6 + s * Math.PI * 2 * 2.35, rad = 0.37 + (0.085 - 0.37) * Math.pow(s, 0.75) + Math.sin(s * Math.PI * 3) * 0.03;
+      const w = 0.19 * (1 - s * 0.45) * Math.pow(Math.min(1, s * 12 + 0.05), 0.6) + 0.01;
       const cx = c.x + Math.cos(ang) * rad, cz = c.z + Math.sin(ang) * rad;
       const tilt = 0.45 + 0.3 * Math.sin(s * 5.0);                       // the band leans and twists as it climbs
       for (let j = 0; j <= M; j++) {
@@ -344,15 +345,15 @@ export function createPlant(small, renderer) {
   const NU = small ? 40 : 56, NV = small ? 12 : 18;
   const greenMat = rimGlass(THREE.DoubleSide);
   AT.forEach((t, i) => {
-    const side = i % 2 ? -1 : 1, len = (1.5 - i * 0.12) * (0.93 + rnd() * 0.14) * (small ? 0.95 : 1);
-    const shape = { wr: 0.34 + rnd() * 0.1, peak: 0.32 + rnd() * 0.13, tip: 0.6 + rnd() * 0.4, asym: (rnd() - 0.5) * 0.14, arch: 0.12 + rnd() * 0.1, fold: 0.12 + rnd() * 0.08,
-      cup: 0.05 + rnd() * 0.05, twist: (rnd() - 0.5) * 0.5, bend: (rnd() - 0.5) * 0.08, wobA: 0.025 + rnd() * 0.025, wobF: 6 + rnd() * 6, ph: rnd() * 6 };
+    const side = i % 2 ? -1 : 1, len = [1.42, 1.36, 1.24, 1.16, 1.04, 0.94][i] * (small ? 0.95 : 1);
+    const shape = { wr: 0.5 + rnd() * 0.04, peak: 0.32 + rnd() * 0.13, tip: 0.6 + rnd() * 0.4, asym: (rnd() - 0.5) * 0.08, arch: 0.15 + rnd() * 0.03, fold: 0.08 + rnd() * 0.05,
+      cup: 0.05 + rnd() * 0.05, twist: (side > 0 ? 1 : -1) * (0.14 - i * 0.01), bend: (rnd() - 0.5) * 0.08, wobA: 0.025 + rnd() * 0.025, wobF: 6 + rnd() * 6, ph: rnd() * 6 };
     const { m, u } = leafMaterial(texSets[i % 3], rough, shared, small);
     const leaf = new THREE.Mesh(leafGeo(shape, NU, NV), m); leaf.castShadow = leaf.receiveShadow = true;
     // where it points: out to its side, raised, turned a little towards the viewer, blade rolled to face us
     const holder = new THREE.Group(), swing = new THREE.Group();
     const yaw = side > 0 ? -0.35 - rnd() * 0.25 : Math.PI + 0.35 + rnd() * 0.25;
-    holder.rotateY(yaw); holder.rotateZ(0.42 - i * 0.03 + (rnd() - 0.5) * 0.15); holder.rotateX(side > 0 ? -0.75 - rnd() * 0.15 : 0.75 + rnd() * 0.15);
+    holder.rotateY(yaw); holder.rotateZ(0.22 + i * 0.056 + (rnd() - 0.5) * 0.06); holder.rotateX(side > 0 ? -0.75 - rnd() * 0.15 : 0.75 + rnd() * 0.15);
     // the stalk runs from the node to the base of the blade, leaving the stem upward and arching out
     const node = curve.getPointAt(t), out = new THREE.Vector3(1, 0, 0).applyQuaternion(holder.quaternion);
     const flat = new THREE.Vector3(out.x, 0, out.z).normalize(), plen = 0.22 + rnd() * 0.08;
@@ -373,7 +374,7 @@ export function createPlant(small, renderer) {
 
   // two young side shoots at lower nodes, so the stem branches like a real plant
   const shoots = [];
-  [[1, 1], [3, -1]].forEach(([li, s]) => {
+  [].forEach(([li, s]) => {
     const L = LEAVES[li], node = curve.getPointAt(L.t);
     const dir = new THREE.Vector3(-L.side * 0.55, 1, 0.5 * s).normalize();
     const c = new THREE.CatmullRomCurve3([node.clone(), node.clone().addScaledVector(dir, 0.14), node.clone().addScaledVector(dir, 0.3).add(new THREE.Vector3(0, 0.06, 0))]);
@@ -394,16 +395,16 @@ export function createPlant(small, renderer) {
   const petMat = petalMaterial(shared);
   {
     const S = Shape();
-    for (let w = 0; w < 3; w++) for (let k = 0; k < 5; k++) {
-      petal(S, { yaw: (k / 5) * Math.PI * 2 + w * 0.63 + (rnd() - 0.5) * 0.15, len: 0.44 - w * 0.06 + rnd() * 0.03, wid: 0.21 - w * 0.02, cup: 0.55 + w * 0.08, curl: 0.5 + w * 0.1,
-        lift: 1.2 + w * 0.12 + (rnd() - 0.5) * 0.08, round: 0.35, t0: 0.3, nu: 8, nv: 4, start: 0.02 });
+    for (let w = 0; w < 2; w++) for (let k = 0; k < 3; k++) {
+      petal(S, { yaw: (k / 3) * Math.PI * 2 + w * (Math.PI / 3) + (rnd() - 0.5) * 0.08, len: 0.56 - w * 0.04, wid: 0.2 - w * 0.02, cup: 0.42 + w * 0.06, curl: 0.6 + w * 0.1,
+        lift: 1.1 + w * 0.06, round: 0.55, t0: 0.3, nu: 10, nv: 4, start: 0.03 });
     }
     const g = toGeometry(S), tone = g.attributes.tone, col = new Float32Array(tone.count * 3);
-    const deep = lin("#c8325a"), blush = lin("#f2a4a8"), cream = lin("#fbe6c8");
-    for (let k = 0; k < tone.count; k++) { const v = tone.getX(k), c = v < 0.5 ? mixc(cream, blush, v * 2) : mixc(blush, deep, (v - 0.5) * 2); col.set(c.map((v) => v * 0.22), k * 3); }
+    const deep = lin("#ff6a1e"), blush = lin("#ffa24a"), cream = lin("#ffe2b0");
+    for (let k = 0; k < tone.count; k++) { const v = tone.getX(k), c = v < 0.5 ? mixc(cream, blush, v * 2) : mixc(blush, deep, (v - 0.5) * 2); col.set(c.map((v) => v * 0.35), k * 3); }
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     const mesh = new THREE.Mesh(g, petMat); mesh.scale.setScalar(0.72); mesh.castShadow = true; bud.add(mesh);
-    const S2 = Shape(); for (let k = 0; k < 5; k++) petal(S2, { yaw: (k / 5) * Math.PI * 2 + 0.3, len: 0.3, wid: 0.1, cup: 0.25, curl: 0.3, lift: 0.75, round: 0.5, nu: 6, nv: 2 });
+    const S2 = Shape(); for (let k = 0; k < 5; k++) petal(S2, { yaw: (k / 5) * Math.PI * 2 + 0.3, len: 0.16, wid: 0.05, cup: 0.2, curl: 0.3, lift: 0.9, round: 0.5, nu: 6, nv: 2 });
     const sepal = new THREE.Mesh(toGeometry(S2), greenMat); sepal.scale.setScalar(0.72); bud.add(sepal);
     const rec = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), stemMat); rec.scale.y = 0.7; bud.add(rec);
     bud.position.copy(curve.getPointAt(1)); bud.position.y -= 0.03;
@@ -481,7 +482,7 @@ export function createPlant(small, renderer) {
     // 5. the bud forms at the crown
     const b = ease(range(G, 0.76, 1));
     bud.scale.setScalar(Math.max(0.0001, b));
-    petMat.emissiveIntensity = 0.12 + 0.04 * Math.sin(t * 1.3) + ease(range(u, PLANT.bud[0], PLANT.end)) * 1.3;
+    petMat.emissiveIntensity = 0.55 + 0.08 * Math.sin(t * 1.3) + ease(range(u, PLANT.bud[0], PLANT.end)) * 1.3;
     plant.rotation.y = Math.sin(t * 0.12) * 0.06 * (u < PLANT.leaves ? 1 : 0.3);
 
     if (!keys) buildKeys();
