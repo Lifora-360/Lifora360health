@@ -128,10 +128,10 @@ function start() {
       if (uPart > 0.001) {
         vec4 cp = projectionMatrix * viewMatrix * vec4(w - lp, 1.0);
         vec2 rel = cp.xy / max(cp.w, 0.05) - uPartAt; rel.x *= uAspect;
-        float near = exp(-dot(rel, rel) / 0.35);
+        float near = 0.55 + 0.45 * exp(-dot(rel, rel) / 0.8);
         vec2 dir = normalize(rel + vec2(0.0001));
-        vec2 push = dir * (0.22 + seed * 0.4) * near * uPart; push.x /= uAspect;
-        p.xy += (push + vec2(0.0, near * uPart * (0.05 + seed * 0.12))) * p.w;
+        vec2 push = dir * (0.35 + seed * 0.65) * near * uPart; push.x /= uAspect;
+        p.xy += (push + vec2(0.0, uPart * (0.04 + seed * 0.1))) * p.w;
       }
       gl_Position = p;
     }`;
@@ -200,13 +200,13 @@ function start() {
     const s = surface(bushes[(rnd() * nBush) | 0], 1.0);
     off.set([s.x, s.y - 0.06, s.z], k * 3);
     const yaw = -s.a + (rnd() - 0.5) * 1.6, tilt = 0.55 - s.d * 0.9 + (rnd() - 0.5) * 0.5;
-    par.set([0.1 + rnd() * 0.09, yaw, tilt, rnd()], k * 4);
+    par.set([0.08 + rnd() * 0.07, yaw, tilt, rnd()], k * 4);
     const g = greens[(rnd() * greens.length) | 0], v = 0.7 + rnd() * 0.5;
     col.set([g[0] * v, g[1] * v, g[2] * v], k * 3);
   }, foliageMat));
 
   const flowers = makeFlowers(true);
-  const nFlowers = small ? 30000 : 56000;
+  const nFlowers = small ? 42000 : 82000;
   const plan = bushes.map((bu) => ({ bu, kinds: [(rnd() * flowers.length) | 0, (rnd() * flowers.length) | 0] }));
   const lists = flowers.map(() => []);
   for (let k = 0; k < nFlowers; k++) { const pl = plan[(rnd() * plan.length) | 0]; lists[pl.kinds[rnd() < 0.7 ? 0 : 1]].push(pl.bu); }
@@ -215,7 +215,7 @@ function start() {
     batch(geo, L.length, (k, off, par, col) => {
       const bu = L[k], s = surface(bu, 0.92);
       off.set([s.x, s.y + 0.03 + rnd() * 0.05, s.z], k * 3);
-      par.set([(fi === 6 ? 0.17 : 0.1) + rnd() * 0.06, rnd() * TAU, (rnd() - 0.5) * 0.5 + s.d * 0.35, rnd()], k * 4);
+      par.set([(fi === 6 ? 0.12 : 0.068) + rnd() * 0.04, rnd() * TAU, (rnd() - 0.5) * 0.5 + s.d * 0.35, rnd()], k * 4);
       const fam = bu.drift[(rnd() * bu.drift.length) | 0], v = 0.88 + rnd() * 0.22;
       col.set([Math.min(1, fam[0] * v), Math.min(1, fam[1] * v), Math.min(1, fam[2] * v)], k * 3);
     }, flowerMat);
@@ -233,10 +233,10 @@ function start() {
     ig.setAttribute("aColor", new THREE.InstancedBufferAttribute(c, 3));
     ig.instanceCount = n;
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uTime: uniforms.uTime, uThrough: uniforms.uThrough, uAspect: uniforms.uAspect, uAlpha: { value: 0 } },
+      uniforms: { uTime: uniforms.uTime, uThrough: uniforms.uThrough, uAspect: uniforms.uAspect, uAlpha: { value: 0 }, uPart: uniforms.uPart, uPartAt: uniforms.uPartAt },
       side: THREE.DoubleSide,
       vertexShader: `
-        uniform float uTime, uThrough, uAspect; attribute vec4 aP; attribute vec3 aColor; attribute vec2 tone;
+        uniform float uTime, uThrough, uAspect, uPart; uniform vec2 uPartAt; attribute vec4 aP; attribute vec3 aColor; attribute vec2 tone;
         varying vec3 vC; varying float vT, vF;
         void main() {
           float s = aP.w;
@@ -245,12 +245,20 @@ function start() {
           float y = 0.5 - mod(aP.y + uTime * (0.006 + s * 0.01), 1.0);
           vec3 c = vec3((aP.x - 0.5) * 2.0 * spread * uAspect + sin(uTime * 0.23 + s * 20.0) * 0.35, y * 2.0 * spread, z);
           float a1 = uTime * (0.3 + s * 0.5) + s * 9.0, a2 = uTime * (0.2 + s * 0.3) + s * 4.0;
-          vec3 p = position * (0.05 + s * 0.04);
+          vec3 p = position * (0.026 + s * 0.022);
           p.xy = mat2(cos(a1), sin(a1), -sin(a1), cos(a1)) * p.xy;
           p.yz = mat2(cos(a2), sin(a2), -sin(a2), cos(a2)) * p.yz;
           vC = aColor; vT = tone.x;
           vF = (1.0 - smoothstep(8.0, 13.0, -z)) * smoothstep(0.9, 1.6, -z);
-          gl_Position = projectionMatrix * vec4(c + p, 1.0);
+          vec4 q = projectionMatrix * vec4(c + p, 1.0);
+          if (uPart > 0.001) {
+            vec4 cq = projectionMatrix * vec4(c, 1.0);
+            vec2 rel = cq.xy / cq.w - uPartAt; rel.x *= uAspect;
+            float near = 0.6 + 0.4 * exp(-dot(rel, rel) / 0.8);
+            vec2 push = normalize(rel + vec2(0.0001)) * (0.45 + s * 0.7) * near * uPart; push.x /= uAspect;
+            q.xy += push * q.w;
+          }
+          gl_Position = q;
         }`,
       fragmentShader: `
         uniform float uAlpha; varying vec3 vC; varying float vT, vF;
@@ -325,6 +333,9 @@ function start() {
   const logoImg = mark.querySelector("img");
   logoImg.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") partTarget = 1; });
   logoImg.addEventListener("pointerleave", () => { partTarget = 0; });
+  const nameEl = mark.querySelector("h1");
+  nameEl.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") partTarget = 1; });
+  nameEl.addEventListener("pointerleave", () => { partTarget = 0; });
 
   /* ---------- words and the logo, driven by the scroll ---------- */
   const img = mark.querySelector("img"), h1 = mark.querySelector("h1"), tag = mark.querySelector("p");
@@ -335,24 +346,17 @@ function start() {
   function words(u) {
     if (Math.abs(u - lastU) < 0.0005) return; lastU = u;
     // the name opens from the middle, then the tagline settles in
-    const n = ease(range(u, 0.12, 0.42)), t = ease(range(u, 0.48, 0.78)), out = range(u, 1.0, 1.3);
+    const n = ease(range(u, 0.12, 0.8)), t = ease(range(u, 0.75, 1.3)), out = range(u, 1.55, 1.85);
     h1.style.clipPath = `inset(-10% ${(50 - 50 * n).toFixed(2)}% -10% ${(50 - 50 * n).toFixed(2)}%)`;
     h1.style.opacity = (Math.min(1, n * 2) * (1 - out)).toFixed(3);
     tag.style.opacity = (t * (1 - out)).toFixed(3);
     tag.style.transform = `translateY(${((1 - t) * 10).toFixed(1)}px)`;
-    // then the logo rises and becomes the menu button
-    if (!dockAt) {
-      const prev = mark.style.transform; mark.style.transform = "none";
-      const b = img.getBoundingClientRect(), m = mark.getBoundingClientRect(), s = stage.getBoundingClientRect();
-      mark.style.transform = prev;
-      const dockY = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-y")) || 40);
-      dockAt = { ox: b.left + b.width / 2 - m.left, oy: b.top + b.height / 2 - m.top, dx: s.left + s.width / 2 - (b.left + b.width / 2), dy: s.top + dockY - (b.top + b.height / 2), sc: 32 / b.width };
-    }
-    const h = ease(range(u, 1.15, 1.7));
-    mark.style.transformOrigin = `${dockAt.ox}px ${dockAt.oy}px`;
-    mark.style.transform = h > 0 ? `translate(${(dockAt.dx * h).toFixed(1)}px, ${(dockAt.dy * h).toFixed(1)}px) scale(${(1 - (1 - dockAt.sc) * h).toFixed(4)})` : "";
-    mark.style.opacity = h > 0.97 ? "0" : "1";
-    if (dockWrap) dockWrap.classList.toggle("hidden", h < 0.96);
+    // the logo stays with you through the valley, then you pass through it as the garden breaks apart
+    const h = ease(range(u, 1.85, 2.45));
+    mark.style.transform = h > 0 ? `scale(${(1 + h * 0.5).toFixed(4)})` : "";
+    mark.style.opacity = (1 - h).toFixed(3);
+    mark.style.filter = h > 0.02 ? `blur(${(h * 8).toFixed(1)}px)` : "none";
+    mark.style.visibility = h > 0.995 ? "hidden" : "visible";
     if (cue) cue.style.opacity = (1 - range(u, 0.02, 0.12)).toFixed(2);
     beats.forEach(({ el, at }) => {
       const a = ease(range(u, at[0], at[1])) * (1 - ease(range(u, at[2], at[3])));
@@ -380,7 +384,7 @@ function start() {
     us += (u - us) * Math.min(1, dt * 4);
     words(u);
 
-    const dive = ease(range(us, 0.85, 2.5)), d = ease(range(us, 1.9, 2.9)), thr = range(us, 3.85, 4.8);
+    const dive = ease(range(us, 0.05, 2.5)), d = ease(range(us, 1.9, 2.9)), thr = range(us, 3.85, 4.8);
     travel += (0.12 * (1 - d * 0.7)) * dt;
     uniforms.uTime.value = t;
     uniforms.uTravel.value = travel + dive * 9;
@@ -388,7 +392,7 @@ function start() {
     uniforms.uDisperse.value = d;
     part += ((us < 1.1 ? partTarget : 0) - part) * Math.min(1, dt * 2.4);
     uniforms.uPart.value = ease(part);
-    if (part > 0.001) { const r = img.getBoundingClientRect(), sr = stage.getBoundingClientRect(); uniforms.uPartAt.value.set(((r.left + r.width / 2 - sr.left) / sr.width) * 2 - 1, -(((r.top + r.height / 2 - sr.top) / sr.height) * 2 - 1)); }
+    if (part > 0.001) { const r = mark.getBoundingClientRect(), sr = stage.getBoundingClientRect(); uniforms.uPartAt.value.set(((r.left + r.width / 2 - sr.left) / sr.width) * 2 - 1, -(((r.top + r.height / 2 - sr.top) / sr.height) * 2 - 1)); }
     uniforms.uThrough.value = t * 0.15 * d + thr * thr * 26;
     terrain.visible = d < 0.55;
     drift.uniforms.uAlpha.value = Math.min(1, t / 3) * (1 - range(us, 4.4, 4.8));

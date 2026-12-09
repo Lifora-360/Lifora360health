@@ -62,10 +62,15 @@ var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "asse
   var TONES = { space: "#000000", paper: "#FBF7F0", sage: "#ECF2EC", cream: "#F5ECDD", dawn: "#F8EEE8", forest: "#0B1912" };
   var toned = [].slice.call(document.querySelectorAll("[data-tone]")), curTone = null;
   var photos = [].slice.call(document.querySelectorAll(".photo.parallax"));
+  // one solid colour for each page, never changing on scroll
+  var PAGE_BG = { home: "#000000", how: "#F0F8FF", about: "#FFF8E7", contact: "#F0FFF0", "404": "#F8F4FF" };
+  var pageBg = PAGE_BG[document.body.getAttribute("data-page")];
+  if (pageBg) { document.body.style.backgroundColor = pageBg; document.body.classList.toggle("dark", pageBg === "#000000"); }
   function toneAndDrift(vh) {
     var t = "paper";
+    if (pageBg) t = null;
     for (var i = 0; i < toned.length; i++) { var r = toned[i].getBoundingClientRect(); if (r.top < vh * 0.55 && r.bottom > vh * 0.55) { t = toned[i].getAttribute("data-tone"); break; } }
-    if (t !== curTone) { curTone = t; document.body.style.backgroundColor = TONES[t] || TONES.paper; document.body.classList.toggle("dark", t === "forest" || t === "space"); }
+    if (t && t !== curTone) { curTone = t; document.body.style.backgroundColor = TONES[t] || TONES.paper; document.body.classList.toggle("dark", t === "forest" || t === "space"); }
     if (!reduce) photos.forEach(function (ph) { var r = ph.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return; var k = (r.top + r.height / 2 - vh / 2) / vh; var inner = ph.querySelector("img, .ph-fill"); if (inner) inner.style.transform = "translateY(" + (k * -30).toFixed(1) + "px) scale(1.08)"; });
   }
   var ticking = false;
