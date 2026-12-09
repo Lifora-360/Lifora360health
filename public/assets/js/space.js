@@ -130,13 +130,13 @@ function start() {
       if (uPart > 0.001) {
         vec4 cp = projectionMatrix * viewMatrix * vec4(w - lp, 1.0);
         vec2 rel = cp.xy / max(cp.w, 0.05) - uPartAt; rel.x *= uAspect;
-        // clear a soft circle round the logo: what was inside drifts out to its rim, the rest barely moves
-        float r = length(rel), R = 0.55;
-        float grow = max(0.0, R - r) * (0.7 + seed * 0.5) + 0.03 * smoothstep(R, R * 2.5, r) * (1.0 - smoothstep(R * 2.5, R * 4.0, r));
-        float sw = uPart * (seed - 0.5) * 0.5 * exp(-r * r / 0.5);
+        // a soft breath outwards: every plant drifts a little, more near the logo, each by its own amount, so no ring forms
+        float r = length(rel);
+        float k = exp(-r * r / 0.9) * (0.25 + seed * 0.75) * 0.42;
+        float sw = (seed - 0.5) * 1.4;
         vec2 dir = normalize(rel + vec2(0.0001));
         dir = mat2(cos(sw), sin(sw), -sin(sw), cos(sw)) * dir;
-        vec2 push = (dir * (r + grow * uPart) - rel); push.x /= uAspect;
+        vec2 push = dir * k * uPart; push.x /= uAspect;
         p.xy += push * p.w;
       }
       gl_Position = p;
@@ -228,8 +228,7 @@ function start() {
   });
 
   /* ---------- the few lit flowers that float on in the dark: about fifteen, some in the corners ---------- */
-  const SPOTS = [[-0.86, 0.8], [0.88, 0.78], [-0.84, -0.8], [0.86, -0.82], [-0.55, 0.38], [0.6, 0.48], [-0.28, 0.78], [0.26, 0.82],
-    [-0.72, -0.18], [0.74, -0.08], [-0.46, -0.62], [0.42, -0.66], [0.06, -0.86], [-0.96, 0.12], [0.96, 0.28]];
+  const SPOTS = [[-0.86, 0.78], [0.88, -0.8], [-0.62, -0.55], [0.7, 0.5], [-0.9, 0.05], [0.94, 0.12], [0.3, 0.84]];
   const freeU = { uTime: uniforms.uTime, uShow: { value: 0 }, uThrough: uniforms.uThrough, uAspect: uniforms.uAspect };
   const freeMat = new THREE.ShaderMaterial({
     uniforms: freeU, side: THREE.DoubleSide,
@@ -244,7 +243,7 @@ function start() {
         c.xy += vec2(sin(uTime * 0.12 + s * 9.0), cos(uTime * 0.1 + s * 5.0)) * 0.12 * spread;
         c.y -= (1.0 - show) * spread * 0.6;
         float a1 = uTime * (0.15 + s * 0.2) + s * 9.0, a2 = 0.9 + sin(uTime * 0.2 + s * 4.0) * 0.4;
-        vec3 p = position * (0.045 + s * 0.035) * show;
+        vec3 p = position * (0.03 + s * 0.02) * show;
         p.yz = mat2(cos(a2), sin(a2), -sin(a2), cos(a2)) * p.yz;
         p.xy = mat2(cos(a1), sin(a1), -sin(a1), cos(a1)) * p.xy;
         vC = aColor; vT = tone.x; vF = show * smoothstep(0.4, 1.5, -z);
@@ -268,7 +267,7 @@ function start() {
 
   /* ---------- soft sparks of light, gathered towards the sides, for the space after the valley ---------- */
   {
-    const n = small ? 140 : 260, a = new Float32Array(n * 4), c = new Float32Array(n * 3);
+    const n = small ? 45 : 80, a = new Float32Array(n * 4), c = new Float32Array(n * 3);
     const warm = [[1.0, 0.75, 0.35], [1.0, 0.45, 0.7], [0.75, 0.55, 1.0], [1.0, 0.9, 0.75], [0.55, 0.7, 1.0]];
     for (let k = 0; k < n; k++) {
       const side = rnd() < 0.5 ? -1 : 1, x = side * (0.3 + 0.75 * Math.pow(rnd(), 0.6));
@@ -284,13 +283,13 @@ function start() {
         uniform float uTime, uShow, uThrough, uAspect, uPx; attribute vec4 aP; attribute vec3 aColor;
         varying vec3 vC; varying float vA, vSoft;
         void main() {
-          float s = aP.w, z = -(1.5 + mod(aP.z * 12.0 - uThrough * 0.5, 12.0));
+          float s = aP.w, z = -(3.0 + mod(aP.z * 10.5 - uThrough * 0.5, 12.0));
           float spread = -z * 0.466;
           vec3 c = vec3(aP.x * spread * uAspect, aP.y * spread, z);
           c.y += sin(uTime * 0.2 + s * 30.0) * 0.08 * spread; c.x += cos(uTime * 0.15 + s * 20.0) * 0.04 * spread;
           float tw = 0.6 + 0.4 * sin(uTime * (0.8 + s * 1.5) + s * 40.0);
           vC = aColor; vA = uShow * tw * smoothstep(13.5, 9.0, -z) * smoothstep(0.0, 0.6, uShow);
-          vSoft = smoothstep(4.0, 1.5, -z);                       // the nearest ones are big soft discs
+          vSoft = 0.0;
           gl_PointSize = uPx * (0.06 + s * 0.06) * (1.0 + vSoft * 3.0) / -z * 300.0;
           gl_Position = projectionMatrix * vec4(c, 1.0);
         }`,
@@ -310,7 +309,7 @@ function start() {
   /* ---------- loose petals drifting across the view, always ---------- */
   const drift = (() => {
     const S = Shape(); petal(S, { start: 0, len: 1, wid: 0.42, cup: 0.12, curl: 0.3, round: 0.45, t0: 0.55, t1: 1, nu: 5, nv: 2 });
-    const geo = toGeometry(S), n = small ? 46 : 90;
+    const geo = toGeometry(S), n = small ? 14 : 24;
     const ig = new THREE.InstancedBufferGeometry();
     ig.index = geo.index; ig.attributes.position = geo.attributes.position; ig.attributes.normal = geo.attributes.normal; ig.attributes.tone = geo.attributes.tone;
     const a = new Float32Array(n * 4), c = new Float32Array(n * 3), cols = [C.pink, C.coral, C.white, C.violet, C.yellow, C.lilac, C.magenta];
@@ -326,7 +325,7 @@ function start() {
         varying vec3 vC; varying float vT, vF;
         void main() {
           float s = aP.w;
-          float z = -(0.9 + mod(aP.z * 13.0 - uThrough * 0.8 - uTime * 0.06, 13.0));
+          float z = -(2.2 + mod(aP.z * 11.0 - uThrough * 0.8 - uTime * 0.06, 11.0));
           float spread = -z * 0.466 * 1.2;
           float y = 0.5 - mod(aP.y + uTime * (0.006 + s * 0.01), 1.0);
           vec3 c = vec3((aP.x - 0.5) * 2.0 * spread * uAspect + sin(uTime * 0.23 + s * 20.0) * 0.35, y * 2.0 * spread, z);
@@ -335,13 +334,14 @@ function start() {
           p.xy = mat2(cos(a1), sin(a1), -sin(a1), cos(a1)) * p.xy;
           p.yz = mat2(cos(a2), sin(a2), -sin(a2), cos(a2)) * p.yz;
           vC = aColor; vT = tone.x;
-          vF = (1.0 - smoothstep(8.0, 13.0, -z)) * smoothstep(0.9, 1.6, -z);
+          vF = (1.0 - smoothstep(9.0, 13.0, -z)) * smoothstep(2.2, 3.2, -z);
           vec4 q = projectionMatrix * vec4(c + p, 1.0);
           if (uPart > 0.001) {
             vec4 cq = projectionMatrix * vec4(c, 1.0);
             vec2 rel = cq.xy / cq.w - uPartAt; rel.x *= uAspect;
-            float r = length(rel), R = 0.6;
-            vec2 push = normalize(rel + vec2(0.0001)) * max(0.0, R - r) * (0.8 + s * 0.6) * uPart; push.x /= uAspect;
+            float r = length(rel), sw = (s - 0.5) * 1.4;
+            vec2 dir = normalize(rel + vec2(0.0001)); dir = mat2(cos(sw), sin(sw), -sin(sw), cos(sw)) * dir;
+            vec2 push = dir * exp(-r * r / 0.9) * (0.3 + s * 0.8) * 0.5 * uPart; push.x /= uAspect;
             q.xy += push * q.w;
           }
           gl_Position = q;
@@ -478,7 +478,7 @@ function start() {
     uniforms.uGrow.value = Math.min(1, t / 2.8);
     uniforms.uDisperse.value = d;
     freeU.uShow.value = ease(range(us, 2.2, 3.0)) * (1 - range(us, 4.4, 4.8));
-    part += ((us < 1.1 ? partTarget : 0) - part) * Math.min(1, dt * 2.4);
+    part += ((us < 0.3 ? partTarget : 0) - part) * Math.min(1, dt * 2.4);
     uniforms.uPart.value = ease(part);
     if (part > 0.001) { const r = mark.getBoundingClientRect(), sr = stage.getBoundingClientRect(); uniforms.uPartAt.value.set(((r.left + r.width / 2 - sr.left) / sr.width) * 2 - 1, -(((r.top + r.height / 2 - sr.top) / sr.height) * 2 - 1)); }
     uniforms.uThrough.value = t * 0.15 * d + thr * thr * 26;
