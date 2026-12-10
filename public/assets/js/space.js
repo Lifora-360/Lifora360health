@@ -146,7 +146,7 @@ function start() {
         p.xy += push * p.w;
       }
       // near the cursor the plants lean towards it, as if pulled, and sway a little while they do
-      {
+      if (uMouseOn > 0.002) {
         vec4 cb = projectionMatrix * viewMatrix * vec4(w - lp, 1.0);
         vec2 rel = uMouse - cb.xy / max(cb.w, 0.05); vec2 ra = rel; ra.x *= uAspect;
         float pull = exp(-dot(ra, ra) / 0.04) * uMouseOn * (1.0 - uDisperse) * (0.85 + 0.15 * sin(uTime * 2.3 + seed * 9.0));
@@ -251,7 +251,7 @@ function start() {
   })();
   const groundJS = (x, z) => { const zp = ((z % DEPTH) + DEPTH) % DEPTH / DEPTH * TAU; return -1.1 + 0.78 * (Math.sqrt(x * x + 0.35) - 0.59) + 0.12 * Math.sin(zp * 3 + x * 0.21) + 0.07 * Math.sin(zp * 5 - x * 0.37); };
   const flowers = makeFlowers(2);
-  const nSprigs = Math.round((small ? 240000 : 800000) / TIPS.length);
+  const nSprigs = Math.round((small ? 150000 : 520000) / TIPS.length);
   const plan = bushes.map((bu) => ({ bu, kinds: [(rnd() * flowers.length) | 0, (rnd() * flowers.length) | 0] }));
   const lists = flowers.map(() => []);
   for (let k = 0; k < nSprigs; k++) {
@@ -408,7 +408,7 @@ function start() {
   })();
 
   /* ---------- lens: sharp in the middle, soft only at the very edges ---------- */
-  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: small ? 2 : 4 });
+  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: small ? 0 : 2 });
   const composer = new EffectComposer(renderer, rt);
   const scenePass = new RenderPass(scene, camera);
   composer.addPass(scenePass);
@@ -508,7 +508,7 @@ function start() {
   // the lamp hangs a little above wherever the cursor meets the garden
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.6), hit = new THREE.Vector3(), lampAt = new THREE.Vector3(0, -50, 0);
 
-  let slowFrames = [], thinned = 0, us = progress(), burst = progress() > 1.9 ? 1 : 0;
+  const THIN = [0.62, 0.4, 0.25, 0.15]; let last0 = performance.now(), slowFrames = [], thinned = 0, us = progress(), burst = progress() > 1.9 ? 1 : 0;
   let visible = true, running = false, last = performance.now(), t0 = last, travel = best, first = true;
   new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible && !running) loop(); }, { threshold: 0 }).observe(space);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && visible && !running) loop(); });
@@ -568,14 +568,17 @@ function start() {
     if (glOn || first) composer.render();
     if (first) { first = false; ready(); }
     // a slower graphics card gets a lighter garden: thin every bed evenly until it runs smoothly
-    if (t > 1.5 && thinned < 2 && !/[?&]full/.test(location.search)) {
-      slowFrames.push(dt);
-      if (slowFrames.length === 60) {
-        const avg = slowFrames.reduce((a, b) => a + b, 0) / 60; slowFrames = [];
-        if (avg > 1 / 38) { thinned++; valley.children.forEach((m) => { if (m.userData.full) m.geometry.instanceCount = Math.floor(m.userData.full * (thinned === 1 ? 0.6 : 0.35)); }); }
-        else thinned = 2;
+    // judged quickly (a quarter second of frames) and in several steps, so a slow machine never sits through a stuck page
+    if (t > 0.6 && thinned < THIN.length && us < 1.95 && !/[?&]full/.test(location.search)) {
+      slowFrames.push((now - last0) / 1000);
+      const n = slowFrames.length, sum = slowFrames.reduce((a, b) => a + b, 0);
+      if (n >= 12 || sum > 0.6) {
+        slowFrames = [];
+        if (sum / n > 1 / 45) { const k = THIN[thinned++]; valley.children.forEach((m) => { if (m.userData.full) m.geometry.instanceCount = Math.floor(m.userData.full * k); }); }
+        else if (n >= 12) thinned = THIN.length;
       }
     }
+    last0 = now;
     requestAnimationFrame(frame);
   }
 
