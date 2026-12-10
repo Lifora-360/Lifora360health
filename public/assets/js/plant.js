@@ -24,7 +24,7 @@ function canvas(w, h) { const c = document.createElement("canvas"); c.width = w;
 // a bright margin, a bright midrib, branching veins and a fine net. u runs up the canvas from the stalk to the tip.
 const m2 = (j) => j % 2 === 0;
 function leafTextures(seed, small) {
-  const r = rng(seed), W = small ? 320 : 512, H = W * 2, mid = W / 2;
+  const r = rng(seed), W = small ? 384 : 768, H = W * 2, mid = W / 2;
   const [cA, a] = canvas(W, H), [cB, b] = canvas(W, H), [cE, e] = canvas(W, H);
   let g = a.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0, "#0e141c"); g.addColorStop(0.5, "#141b24"); g.addColorStop(1, "#0e141c");
@@ -41,7 +41,7 @@ function leafTextures(seed, small) {
     b.strokeStyle = "rgba(40,40,40,0.5)"; b.lineWidth = w * 1.6; b.beginPath(); pts.forEach(([px, py], i) => (i ? b.lineTo(px, py) : b.moveTo(px, py))); b.stroke();
   };
   // a faint glassy body, a little brighter along the middle
-  { const gb = e.createLinearGradient(0, 0, W, 0); gb.addColorStop(0, "rgb(30,34,40)"); gb.addColorStop(0.5, "rgb(48,54,62)"); gb.addColorStop(1, "rgb(30,34,40)"); e.fillStyle = gb; e.fillRect(0, 0, W, H); }
+  { const gb = e.createLinearGradient(0, 0, W, 0); gb.addColorStop(0, "rgb(8,10,13)"); gb.addColorStop(0.5, "rgb(14,17,21)"); gb.addColorStop(1, "rgb(8,10,13)"); e.fillStyle = gb; e.fillRect(0, 0, W, H); }
   // a forking veinlet: wanders outward and upward, splits, thins and fades
   const fork = (u, v, du, dv, len, w, al, depth, side) => {
     const pts = [P(u, side * v)];
@@ -52,36 +52,38 @@ function leafTextures(seed, small) {
       pts.push(P(u, side * v));
     }
     if (pts.length > 1) line(pts, w, al);
-    if (depth > 0 && v < 0.95) for (let k = 0; k < 2; k++) { const an = (k ? 0.5 : -0.5) + (r() - 0.5) * 0.3; fork(u, v, du * Math.cos(an) - dv * Math.sin(an), du * Math.sin(an) + dv * Math.cos(an), len * 0.62, w * 0.7, al * 0.8, depth - 1, side); }
+    if (depth > 0 && v < 0.95) for (let k = 0; k < 2; k++) { const an = (k ? 0.5 : -0.5) + (r() - 0.5) * 0.3; fork(u, v, du * Math.cos(an) - dv * Math.sin(an), du * Math.sin(an) + dv * Math.cos(an), len * 0.62, w * 0.75, al * 0.88, depth - 1, side); }
   };
   const curveOf = (u0, span, reach, bend, n) => { const pts = []; for (let s = 0; s <= n; s++) { const f = s / n; pts.push([Math.min(u0 + Math.pow(f, bend) * span, 0.99), Math.pow(f, 0.85) * reach]); } return pts; };
   const MAIN = [[0.02, 0.3, 0.92, 1.25], [0.1, 0.4, 0.93, 1.05], [0.21, 0.44, 0.92, 0.95], [0.33, 0.42, 0.9, 0.9], [0.46, 0.38, 0.86, 0.88], [0.6, 0.3, 0.78, 0.85]];
-  const lw = W / 384;
+  const lw = W / 512;
   for (const side of [-1, 1]) {
     MAIN.forEach(([u0, span, reach, bend], k) => {
       const c = curveOf(u0 + (r() - 0.5) * 0.012, span, reach, bend, 40);
       // the main vein, brightest near the midrib, fading as it nears the edge
-      for (let s = 0; s < 4; s++) line(c.slice(s * 10, s * 10 + 11).map(([u, v]) => P(u, side * v)), lw * (1.7 - s * 0.25), 0.9 - s * 0.14);
+      for (let s = 0; s < 4; s++) line(c.slice(s * 10, s * 10 + 11).map(([u, v]) => P(u, side * v)), lw * (1.3 - s * 0.2), 0.92 - s * 0.12);
       // veinlets fork off along it, outward and towards the tip
-      for (let j = 0; j < 7; j++) {
-        const f = 0.12 + j * 0.12 + r() * 0.05, [ub, vb] = c[Math.min(40, Math.round(f * 40))];
-        fork(ub, vb, 0.35 + r() * 0.2, 0.9, 0.16 + r() * 0.06, lw * 0.9, 0.55, 2, side);
-        if (r() < 0.5) fork(ub, vb, -0.25, 0.9, 0.1, lw * 0.7, 0.4, 1, side);
+      for (let j = 0; j < 12; j++) {
+        const f = 0.08 + j * 0.075 + r() * 0.04, [ub, vb] = c[Math.min(40, Math.round(f * 40))];
+        fork(ub, vb, 0.35 + r() * 0.2, 0.9, 0.17 + r() * 0.07, lw * 0.75, 0.85, 3, side);
+        fork(ub, vb, -0.3 + r() * 0.1, 0.9, 0.11, lw * 0.6, 0.7, 2, side);
       }
     });
     // the corners by the stalk get their own fine veins
-    for (let j = 0; j < 4; j++) fork(0.015 + j * 0.012, 0.05, 0.12 + j * 0.05, 1, 0.22, lw * 0.9, 0.5, 2, side);
+    for (let j = 0; j < 6; j++) fork(0.012 + j * 0.01, 0.05, 0.12 + j * 0.05, 1, 0.22, lw * 0.75, 0.8, 3, side);
     // a hair-fine net everywhere else
-    for (let k = 0; k < (small ? 90 : 160); k++) fork(0.03 + r() * 0.9, r() * 0.9, 0.4 + r() * 0.4, 0.6 + r() * 0.4, 0.05 + r() * 0.04, lw * 0.6, 0.28, 1, side);
+    for (let k = 0; k < (small ? 110 : 200); k++) fork(0.03 + r() * 0.9, r() * 0.92, 0.4 + r() * 0.4, 0.6 + r() * 0.4, 0.05 + r() * 0.04, lw * 0.5, 0.5, 1, side);
   }
   // a fine bright midrib, thicker at the stalk
   for (let y = H; y > 0; y -= 2) {
-    const k = y / H, w = W * (0.004 + 0.008 * k);
+    const k = y / H, w = W * (0.003 + 0.006 * k);
     e.fillStyle = "rgba(244,248,255,0.95)"; e.fillRect(mid - w / 2, y - 2, w, 3);
     b.fillStyle = "#1a1a1a"; b.fillRect(mid - w * 0.8, y - 2, w * 1.6, 3);
   }
   // a thin bright margin
-  for (const x of [0, W - 4]) { const gg = e.createLinearGradient(x === 0 ? 0 : W, 0, x === 0 ? 5 : W - 5, 0); gg.addColorStop(0, "rgba(245,250,255,1)"); gg.addColorStop(1, "rgba(245,250,255,0)"); e.fillStyle = gg; e.fillRect(x === 0 ? 0 : W - 5, 0, 5, H); }
+  // a bright margin with a soft cool halo inside it
+  const mw = W * 0.022;
+  for (const x of [0, W]) { const gg = e.createLinearGradient(x, 0, x === 0 ? mw : W - mw, 0); gg.addColorStop(0, "rgba(250,252,255,1)"); gg.addColorStop(0.18, "rgba(235,245,255,0.9)"); gg.addColorStop(0.4, "rgba(170,205,255,0.25)"); gg.addColorStop(1, "rgba(150,190,255,0)"); e.fillStyle = gg; e.fillRect(x === 0 ? 0 : W - mw, 0, mw, H); }
   // a warm amber glow along one edge towards the stalk, as if lit from the ribbon below
   { const gw = e.createLinearGradient(0, H * 0.35, 0, H); gw.addColorStop(0, "rgba(255,140,60,0)"); gw.addColorStop(0.6, "rgba(255,140,60,0.55)"); gw.addColorStop(1, "rgba(255,140,60,0.2)");
     e.globalCompositeOperation = "lighter"; e.fillStyle = gw; e.fillRect(0, H * 0.35, W * 0.05, H * 0.65); e.globalCompositeOperation = "source-over"; }
