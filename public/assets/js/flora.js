@@ -58,10 +58,10 @@ export function toGeometry(S) {
 }
 
 export function makeFlowers(lite) {
-  const nu = lite ? 3 : 4, nv = 1, R = (n) => Array.from({ length: n }, (_, k) => k / n * Math.PI * 2);
+  const tiny = lite === 2, nu = tiny ? 2 : lite ? 3 : 4, nv = 1, R = (n) => Array.from({ length: n }, (_, k) => k / n * Math.PI * 2);
   const types = [];
   // daisy: many slim petals, golden dome
-  types.push(() => { const S = Shape(); R(lite ? 12 : 16).forEach((a, k) => petal(S, { yaw: a + (k % 2) * 0.1, len: 0.46, wid: 0.06, cup: 0.05, lift: 0.12 + (k % 2) * 0.08, round: 0.4, nu, nv: 1 })); heart(S, 0.13, 0.07); return S; });
+  types.push(() => { const S = Shape(); R(tiny ? 9 : lite ? 12 : 16).forEach((a, k) => petal(S, { yaw: a + (k % 2) * 0.1, len: 0.46, wid: 0.06, cup: 0.05, lift: 0.12 + (k % 2) * 0.08, round: 0.4, nu, nv: 1 })); heart(S, 0.13, 0.07); return S; });
   // cosmos: eight broad petals, gently cupped
   types.push(() => { const S = Shape(); R(8).forEach((a) => petal(S, { yaw: a, len: 0.46, wid: 0.14, cup: 0.1, curl: 0.35, lift: 0.2, round: 0.35, nu, nv })); heart(S, 0.1, 0.06); return S; });
   // viola / phlox: five round petals, flat face
@@ -70,15 +70,15 @@ export function makeFlowers(lite) {
   types.push(() => { const S = Shape(); R(5).forEach((a) => petal(S, { yaw: a, len: 0.42, wid: 0.24, cup: 0.25, curl: 0.4, lift: 0.55, round: 0.25, t0: 0.35, nu, nv })); heart(S, 0.1, 0.07, 0.02, true); return S; });
   // ranunculus: rings of cupped petals that close towards the middle
   types.push(() => {
-    const S = Shape(), rings = lite ? 3 : 4;
+    const S = Shape(), rings = tiny ? 2 : lite ? 3 : 4;
     for (let r = 0; r < rings; r++) { const f = 1 - r / rings; R(7).forEach((a) => petal(S, { yaw: a + r * 0.45, len: 0.18 + 0.26 * f, wid: 0.15 + 0.06 * f, cup: 0.3, curl: 0.5, lift: 0.35 + (1 - f) * 0.9, round: 0.3, t0: 0.25 + 0.3 * f, t1: 0.65 + 0.35 * f, nu: 3, nv: 1 })); }
     heart(S, 0.05, 0.05, 0.08, true, 2, 6); return S;
   });
   // aster: two rings of fine petals
-  types.push(() => { const S = Shape(); R(lite ? 14 : 22).forEach((a, k) => petal(S, { yaw: a, len: 0.44 - (k % 2) * 0.06, wid: 0.035, cup: 0.08, lift: 0.18 + (k % 2) * 0.15, round: 0.5, nu: 3, nv: 1 })); heart(S, 0.1, 0.05); return S; });
+  types.push(() => { const S = Shape(); R(tiny ? 10 : lite ? 14 : 22).forEach((a, k) => petal(S, { yaw: a, len: 0.44 - (k % 2) * 0.06, wid: 0.035, cup: 0.08, lift: 0.18 + (k % 2) * 0.15, round: 0.5, nu: 3, nv: 1 })); heart(S, 0.1, 0.05); return S; });
   // alyssum / verbena: a dome of tiny four-petal florets
   types.push(() => {
-    const S = Shape(), n = lite ? 7 : 10;
+    const S = Shape(), n = tiny ? 5 : lite ? 7 : 10;
     for (let k = 0; k < n; k++) {
       const a = k * 2.39996, d = Math.sqrt((k + 0.5) / n) * 0.36, y = 0.12 * (1 - (d / 0.36) ** 2);
       const from = moved(S, () => { R(4).forEach((b) => petal(S, { yaw: b + k, len: 0.13, wid: 0.07, cup: 0.04, lift: 0.15, round: 0.3, nu: 2, nv: 1 })); heart(S, 0.025, 0.015, 0.01, false, 1, 5); });

@@ -149,8 +149,8 @@ function start() {
       {
         vec4 cb = projectionMatrix * viewMatrix * vec4(w - lp, 1.0);
         vec2 rel = uMouse - cb.xy / max(cb.w, 0.05); vec2 ra = rel; ra.x *= uAspect;
-        float pull = exp(-dot(ra, ra) / 0.018) * uMouseOn * (1.0 - uDisperse) * (0.85 + 0.15 * sin(uTime * 2.3 + seed * 9.0));
-        p.xy += rel * pull * 0.32 * (${bend}) * p.w;
+        float pull = exp(-dot(ra, ra) / 0.04) * uMouseOn * (1.0 - uDisperse) * (0.85 + 0.15 * sin(uTime * 2.3 + seed * 9.0));
+        p.xy += rel * pull * 0.26 * (${bend}) * p.w;
       }
       gl_Position = p;
     }`;
@@ -171,9 +171,9 @@ function start() {
       base = mix(base, heart * (0.4 + 0.8 * vTone.x), vTone.y);` : ""}
       vec3 warm = vec3(1.0, 0.72, 0.42), cool = vec3(0.62, 0.72, 0.95);
       float spec = pow(max(dot(reflect(-L, N), V), 0.0), 18.0) * lamp * ${flower ? "0.6" : "1.0"};
-      vec3 lit = base * (cool * moon * ${flower ? "0.55" : "0.16"} + warm * lamp * ${flower ? "0.45" : "0.5"}) + warm * spec;
+      vec3 lit = base * (cool * moon * ${flower ? "0.55" : "0.16"} + warm * lamp * ${flower ? "0.1" : "0.25"}) + warm * spec * 0.3;
       ${flower ? `// under the cursor each flower lights up in its own colour
-      lit += base * (0.1 + vGlow * 1.7) + vColor * vGlow * 0.45;
+      lit += base * (0.1 + vGlow * 1.5) + vColor * vGlow * 0.35;
       // a freed flower carries its own light
       lit = mix(lit, base * (0.75 + 0.6 * vTone.x), vLit);` : ""}
       gl_FragColor = vec4(lit * vFog, 1.0);
@@ -216,7 +216,7 @@ function start() {
   })();
 
   const leaves = makeLeaves();
-  const nLeaves = small ? 24000 : 56000, perLeaf = Math.ceil(nLeaves / leaves.length);
+  const nLeaves = small ? 8000 : 18000, perLeaf = Math.ceil(nLeaves / leaves.length);
   leaves.forEach((geo) => batch(geo, perLeaf, (k, off, par, col) => {
     const s = surface(bushes[(rnd() * nBush) | 0], 1.0);
     off.set([s.x, s.y - 0.06, s.z], k * 3);
@@ -250,8 +250,8 @@ function start() {
     return toGeometry(S);
   })();
   const groundJS = (x, z) => { const zp = ((z % DEPTH) + DEPTH) % DEPTH / DEPTH * TAU; return -1.1 + 0.78 * (Math.sqrt(x * x + 0.35) - 0.59) + 0.12 * Math.sin(zp * 3 + x * 0.21) + 0.07 * Math.sin(zp * 5 - x * 0.37); };
-  const flowers = makeFlowers(true);
-  const nSprigs = Math.round((small ? 160000 : 320000) / TIPS.length);
+  const flowers = makeFlowers(2);
+  const nSprigs = Math.round((small ? 240000 : 800000) / TIPS.length);
   const plan = bushes.map((bu) => ({ bu, kinds: [(rnd() * flowers.length) | 0, (rnd() * flowers.length) | 0] }));
   const lists = flowers.map(() => []);
   for (let k = 0; k < nSprigs; k++) {

@@ -241,7 +241,7 @@ function clearGlass(side) {
       void main() {
         float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.8);
         vec3 c = mix(vec3(0.78, 0.9, 1.0), vec3(1.0, 0.6, 0.3), smoothstep(2.2, 0.1, vY) * 0.5);
-        gl_FragColor = vec4(c * (0.1 + f * 1.25), 1.0);
+        gl_FragColor = vec4(c * (0.012 + pow(f, 1.6) * 1.7), 1.0);
       }`
   });
 }
@@ -355,7 +355,7 @@ export function createPlant(small, renderer) {
     const N = 240, M = 10, pos = [], uv = [], idx = [];
     for (let i = 0; i <= N; i++) {
       const s = i / N, t = 0.01 + s * 0.75, c = curve.getPointAt(t), ang = -0.6 + ph + s * Math.PI * 2 * 2.35, rad = 0.2 + (0.05 - 0.2) * Math.pow(s, 0.75) + Math.sin(s * Math.PI * 3 + ph) * 0.02;
-      const w = 0.095 * wk * (1 - s * 0.45) * Math.pow(Math.min(1, s * 12 + 0.05), 0.6) + 0.01;
+      const w = 0.2 * wk * Math.pow(1 - s, 1.6) * Math.pow(Math.min(1, s * 14 + 0.05), 0.5) + 0.008;
       const cx = c.x + Math.cos(ang) * rad, cz = c.z + Math.sin(ang) * rad;
       const tilt = 0.45 + 0.3 * Math.sin(s * 5.0);                       // the band leans and twists as it climbs
       for (let j = 0; j <= M; j++) {
@@ -389,7 +389,7 @@ export function createPlant(small, renderer) {
   const greenMat = clearGlass(THREE.DoubleSide);
   AT.forEach((t, i) => {
     const side = i % 2 ? -1 : 1, len = [1.6, 1.53, 1.4, 1.31, 1.17, 1.06][i] * (small ? 0.95 : 1);
-    const shape = { wr: 0.78 + rnd() * 0.05, peak: 0.32 + rnd() * 0.13, tip: 0.6 + rnd() * 0.4, asym: (rnd() - 0.5) * 0.08, arch: 0.15 + rnd() * 0.03, fold: 0.08 + rnd() * 0.05,
+    const shape = { wr: 0.6 + rnd() * 0.04, peak: 0.32 + rnd() * 0.13, tip: 0.6 + rnd() * 0.4, asym: (rnd() - 0.5) * 0.08, arch: 0.15 + rnd() * 0.03, fold: 0.08 + rnd() * 0.05,
       cup: 0.05 + rnd() * 0.05, twist: (side > 0 ? 1 : -1) * (0.14 - i * 0.01), bend: (rnd() - 0.5) * 0.08, wobA: 0.025 + rnd() * 0.025, wobF: 6 + rnd() * 6, ph: rnd() * 6 };
     const { m, u } = leafMaterial(texSets[i % 3], rough, shared, small);
     const leaf = new THREE.Mesh(leafGeo(shape, NU, NV), m); leaf.castShadow = false; leaf.receiveShadow = false;
@@ -401,9 +401,9 @@ export function createPlant(small, renderer) {
     const node = curve.getPointAt(t), out = new THREE.Vector3(1, 0, 0).applyQuaternion(holder.quaternion);
     const flat = new THREE.Vector3(out.x, 0, out.z).normalize(), plen = 0.22 + rnd() * 0.08;
     const end = node.clone().addScaledVector(flat, plen * 0.85).add(new THREE.Vector3(0, plen * 0.55, 0));
-    const pc = new THREE.CatmullRomCurve3([node.clone(), node.clone().addScaledVector(flat, plen * 0.2).add(new THREE.Vector3(0, plen * 0.3, 0)), end.clone().addScaledVector(out, -plen * 0.18), end]);
+    const pc = new THREE.CatmullRomCurve3([node.clone(), node.clone().addScaledVector(flat, plen * 0.2).add(new THREE.Vector3(0, plen * 0.3, 0)), end.clone().addScaledVector(out, -plen * 0.18), end, end.clone().addScaledVector(out, len * 0.06)]);
     const pr = R0 * 0.42;
-    const stalk = new THREE.Mesh(tubeGeo(pc, 16, small ? 6 : 8, (k) => pr * (1.25 - k * 0.45), () => cMid, 2), stemMat); stalk.castShadow = false;
+    const stalk = new THREE.Mesh(tubeGeo(pc, 16, small ? 6 : 8, (k) => pr * (1.2 - k * 0.55), () => cMid, 2), stemMat); stalk.castShadow = false;
     plant.add(stalk);
     holder.position.copy(end);
     leaf.scale.setScalar(len);
@@ -486,7 +486,7 @@ export function createPlant(small, renderer) {
     const c = new THREE.Vector3(0.52 * L.len, -0.08 * L.len, 0).applyMatrix4(L.holder.matrixWorld);
     // look at the leaf from the front, a little above and to its outer side
     const dir = new THREE.Vector3(L.side * 0.35, 0.3, 1).normalize();
-    return { pos: c.clone().add(dir.multiplyScalar(L.len * (small ? 2.6 : 1.9))), target: c, ox: small ? 0 : 0.3, oy: small ? -0.5 : 0 };
+    return { pos: c.clone().add(dir.multiplyScalar(L.len * (small ? 2.9 : 1.9))), target: c, ox: small ? 0 : 0.3, oy: small ? -0.78 : 0 };
   }
   const budView = (k) => ({ pos: top.clone().add(new THREE.Vector3(0, 0.25 - k * 0.2, 1.6 - k * 1.58)), target: top.clone().add(new THREE.Vector3(0, 0.12, 0)), ox: 0, oy: 0 });
   let keys = null;
