@@ -1,5 +1,6 @@
 /* Lifora: logo menu, opening garden, drifting problems, scroll-drawn journey. No libraries. */
 var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "assets/js/site.js").replace(/[^/]*$/, "");
+var SCRIPT_VER = ((document.currentScript && document.currentScript.src || "").split("?")[1] || "");
 (function () {
   "use strict";
   document.documentElement.classList.add("js");
@@ -90,7 +91,7 @@ var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "asse
     if (gl3d) {
       space.classList.add("live");
       window.__liforaSpaceFail = still;
-      var sm = document.createElement("script"); sm.type = "module"; sm.src = SCRIPT_BASE + "space.js"; sm.onerror = still;
+      var sm = document.createElement("script"); sm.type = "module"; sm.src = SCRIPT_BASE + "space.js" + (SCRIPT_VER ? "?" + SCRIPT_VER : ""); sm.onerror = still;
       document.head.appendChild(sm);
       setTimeout(function () { if (!space.classList.contains("ready")) still(); }, 15000);
     } else still();

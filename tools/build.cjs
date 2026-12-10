@@ -3,6 +3,12 @@
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
 const site = JSON.parse(fs.readFileSync(path.join(root, "src/site.json"), "utf8"));
+const VERSION = (() => {
+  const h = require("crypto").createHash("sha1"), dir = path.join(root, "public/assets");
+  h.update(fs.readFileSync(path.join(dir, "css/site.css")));
+  fs.readdirSync(path.join(dir, "js")).filter((n) => n.endsWith(".js")).sort().forEach((n) => h.update(fs.readFileSync(path.join(dir, "js", n))));
+  return h.digest("hex").slice(0, 8);
+})();
 const part = (n) => fs.readFileSync(path.join(root, "src/partials", n + ".html"), "utf8");
 const T = "#063F3C", G = "#D9A13A", L = "#2E9469", P = "#D9779A";
 const icons = {
@@ -35,6 +41,8 @@ for (const f of fs.readdirSync(pagesDir).filter((f) => f.endsWith(".html"))) {
     .replace(/\{\{(\w+)\}\}/g, (_, k) => ({ title: meta.title, description: meta.description, page: meta.page, path: urlPath, dockState: meta.page === "home" ? " hidden" : "", wa, config, schema: meta.page === "home" ? schema : "", year: new Date().getFullYear(), ...site })[k] ?? `{{${k}}}`);
   // the 404 page is served from any URL, so its links must start at the site root
   if (f === "404.html") html = html.replace(/(href|src)="(assets\/|[a-z-]+\.html)/g, '$1="/$2');
+  // a fingerprint of the site's own CSS and scripts, so a returning browser never mixes an old stylesheet with new pages
+  html = html.replace(/(assets\/(?:css\/site\.css|js\/site\.js))"/g, `$1?v=${VERSION}"`);
   fs.writeFileSync(path.join(root, "public", f), html);
   console.log("built public/" + f);
 }

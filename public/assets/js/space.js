@@ -59,9 +59,9 @@ function start() {
 
   // bushes fill the whole valley, the low middle as well as both walls
   const bushes = [];
-  const nBush = small ? 700 : 1300;
+  const nBush = small ? 1300 : 2400;
   for (let b = 0; b < nBush; b++) {
-    const x = (rnd() * 2 - 1) * WIDTH * 1.05, r = 0.5 + rnd() * 0.75, z = rnd() * DEPTH, h = 0.05 + rnd() * 0.14;
+    const x = (rnd() * 2 - 1) * WIDTH * 1.05, r = 0.6 + rnd() * 0.8, z = rnd() * DEPTH, h = 0.05 + rnd() * 0.14;
     const di = (((Math.sin(x * 0.23 + z * 0.13) + Math.sin(z * 0.29 - x * 0.11)) * 2.5 + 5) | 0) % drifts.length;
     bushes.push({ x, z, r, h, drift: drifts[di] });
   }
@@ -82,7 +82,7 @@ function start() {
     float path(float s) { float q = s / uDepth * TAU; return 1.6 * sin(q * 2.0) + 0.6 * sin(q * 3.0 + 1.0); }
     // a V: low in the middle, rising to both walls
     float ground(float x, float zb) { float zp = zb / uDepth * TAU; return -1.1 + 0.78 * (sqrt(x * x + 0.35) - 0.59) + 0.12 * sin(zp * 3.0 + x * 0.21) + 0.07 * sin(zp * 5.0 - x * 0.37); }`;
-  const vert = (flower) => `
+  const vert = (flower, bend) => `
     uniform float uTime, uTravel, uDepth, uCamX, uMouseOn, uAspect, uGrow, uDisperse, uThrough, uPart;
     uniform vec2 uMouse, uPartAt; uniform vec3 uLamp;
     attribute vec3 aOffset; attribute vec4 aParams; attribute vec3 aColor; attribute vec2 tone;
@@ -131,7 +131,7 @@ function start() {
       vFog = mix(exp(-max(0.0, -mv.z - 3.0) * 0.06) * rimFade, (1.0 - smoothstep(10.0, 18.0, -mv.z)) * smoothstep(0.6, 2.2, -mv.z) * mid, lift) * smoothstep(0.2, 0.9, -mv.z);
       vec4 p = projectionMatrix * mv;
       vec2 d = p.xy / p.w - uMouse; d.x *= uAspect;
-      vGlow = exp(-dot(d, d) / 0.075) * uMouseOn;
+      vGlow = exp(-dot(d, d) / 0.003) * uMouseOn;
       // hovering the logo parts the garden around it: whole plants slide outwards, nothing tears
       if (uPart > 0.001) {
         vec4 cp = projectionMatrix * viewMatrix * vec4(w - lp, 1.0);
@@ -144,6 +144,13 @@ function start() {
         dir = mat2(cos(sw), sin(sw), -sin(sw), cos(sw)) * dir;
         vec2 push = dir * k * uPart; push.x /= uAspect;
         p.xy += push * p.w;
+      }
+      // near the cursor the plants lean towards it, as if pulled, and sway a little while they do
+      {
+        vec4 cb = projectionMatrix * viewMatrix * vec4(w - lp, 1.0);
+        vec2 rel = uMouse - cb.xy / max(cb.w, 0.05); vec2 ra = rel; ra.x *= uAspect;
+        float pull = exp(-dot(ra, ra) / 0.018) * uMouseOn * (1.0 - uDisperse) * (0.85 + 0.15 * sin(uTime * 2.3 + seed * 9.0));
+        p.xy += rel * pull * 0.32 * (${bend}) * p.w;
       }
       gl_Position = p;
     }`;
@@ -164,15 +171,16 @@ function start() {
       base = mix(base, heart * (0.4 + 0.8 * vTone.x), vTone.y);` : ""}
       vec3 warm = vec3(1.0, 0.72, 0.42), cool = vec3(0.62, 0.72, 0.95);
       float spec = pow(max(dot(reflect(-L, N), V), 0.0), 18.0) * lamp * ${flower ? "0.6" : "1.0"};
-      vec3 lit = base * (cool * moon * ${flower ? "0.55" : "0.16"} + warm * lamp * ${flower ? "2.2" : "1.2"}) + warm * spec;
+      vec3 lit = base * (cool * moon * ${flower ? "0.55" : "0.16"} + warm * lamp * ${flower ? "0.45" : "0.5"}) + warm * spec;
       ${flower ? `// under the cursor each flower lights up in its own colour
-      lit += base * (0.1 + vGlow * 2.0) + vColor * vGlow * vGlow * 0.6;
+      lit += base * (0.1 + vGlow * 1.7) + vColor * vGlow * 0.45;
       // a freed flower carries its own light
       lit = mix(lit, base * (0.75 + 0.6 * vTone.x), vLit);` : ""}
       gl_FragColor = vec4(lit * vFog, 1.0);
     }`;
-  const flowerMat = new THREE.ShaderMaterial({ uniforms, vertexShader: vert(true), fragmentShader: frag(true), side: THREE.DoubleSide });
-  const foliageMat = new THREE.ShaderMaterial({ uniforms, vertexShader: vert(false), fragmentShader: frag(false), side: THREE.DoubleSide });
+  const flowerMat = new THREE.ShaderMaterial({ uniforms, vertexShader: vert(true, "1.0"), fragmentShader: frag(true), side: THREE.DoubleSide });
+  const foliageMat = new THREE.ShaderMaterial({ uniforms, vertexShader: vert(false, "0.5"), fragmentShader: frag(false), side: THREE.DoubleSide });
+  const stemMat = new THREE.ShaderMaterial({ uniforms, vertexShader: vert(false, "clamp(position.y / 0.7, 0.0, 1.0)"), fragmentShader: frag(false), side: THREE.DoubleSide });
 
   const valley = new THREE.Group(); scene.add(valley);
   function batch(geo, n, fill, mat) {
@@ -218,19 +226,58 @@ function start() {
     col.set([g[0] * v, g[1] * v, g[2] * v], k * 3);
   }, foliageMat));
 
+  // every plant is a little branch: one stalk that forks into six or seven small flowers of the same kind
+  const TIPS = [[0, 0.72, 0]];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3, r = 0.2 + 0.07 * (i % 2); TIPS.push([Math.cos(a) * r, 0.46 + 0.1 * ((i * 2) % 3) / 2, Math.sin(a) * r]); }
+  const sprigGeo = (() => {
+    const S = Shape(), wd = 0.022;
+    const seg = (a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz) || 1;
+      // two crossed ribbons so the stalk shows from every side
+      [[-dz / L, 0, dx / L], [0, 0, 1]].forEach((side, q) => {
+        let sx = side[0], sy = side[1], sz = side[2];
+        if (q === 1) { sx = dy / L; sy = -dx / L; sz = 0; const n = Math.hypot(sx, sy) || 1; sx /= n; sy /= n; }
+        if (q === 0 && Math.hypot(sx, sz) < 1e-3) { sx = 1; sz = 0; }
+        const k = S.p.length / 3, h = wd / 2;
+        S.p.push(a[0] - sx * h, a[1] - sy * h, a[2] - sz * h, a[0] + sx * h, a[1] + sy * h, a[2] + sz * h,
+          b[0] + sx * h * 0.6, b[1] + sy * h * 0.6, b[2] + sz * h * 0.6, b[0] - sx * h * 0.6, b[1] - sy * h * 0.6, b[2] - sz * h * 0.6);
+        S.t.push(0.25, 0, 0.25, 0, 0.4, 0, 0.4, 0);
+        S.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+      });
+    };
+    seg([0, 0, 0], [0.01, 0.3, 0]); seg([0.01, 0.3, 0], TIPS[0]);
+    TIPS.slice(1).forEach((t, i) => seg([0.01, 0.22 + 0.05 * (i % 3), 0], t));
+    return toGeometry(S);
+  })();
+  const groundJS = (x, z) => { const zp = ((z % DEPTH) + DEPTH) % DEPTH / DEPTH * TAU; return -1.1 + 0.78 * (Math.sqrt(x * x + 0.35) - 0.59) + 0.12 * Math.sin(zp * 3 + x * 0.21) + 0.07 * Math.sin(zp * 5 - x * 0.37); };
   const flowers = makeFlowers(true);
-  const nFlowers = small ? 160000 : 320000;
+  const nSprigs = Math.round((small ? 160000 : 320000) / TIPS.length);
   const plan = bushes.map((bu) => ({ bu, kinds: [(rnd() * flowers.length) | 0, (rnd() * flowers.length) | 0] }));
   const lists = flowers.map(() => []);
-  for (let k = 0; k < nFlowers; k++) { const pl = plan[(rnd() * plan.length) | 0]; lists[pl.kinds[rnd() < 0.7 ? 0 : 1]].push(pl.bu); }
+  for (let k = 0; k < nSprigs; k++) {
+    const pl = plan[(rnd() * plan.length) | 0], fi = pl.kinds[rnd() < 0.7 ? 0 : 1], bu = pl.bu, s = surface(bu, 0.95);
+    const fam = bu.drift[(rnd() * bu.drift.length) | 0];
+    lists[fi].push({ s, yaw: rnd() * TAU, S: 0.2 + rnd() * 0.08, tilt: (rnd() - 0.5) * 0.3, fam, drop: rnd() < 0.45 ? 1 + ((rnd() * 6) | 0) : -1 });
+  }
   flowers.forEach((geo, fi) => {
     const L = lists[fi]; if (!L.length) return;
-    batch(geo, L.length, (k, off, par, col) => {
-      const bu = L[k], s = surface(bu, 0.92);
-      off.set([s.x, s.y + 0.03 + rnd() * 0.05, s.z], k * 3);
-      par.set([(fi === 6 ? 0.064 : 0.036) + rnd() * 0.022, rnd() * TAU, (rnd() - 0.5) * 0.5 + s.d * 0.35, rnd()], k * 4);
-      const fam = bu.drift[(rnd() * bu.drift.length) | 0], v = 0.88 + rnd() * 0.22;
-      col.set([Math.min(1, fam[0] * v), Math.min(1, fam[1] * v), Math.min(1, fam[2] * v)], k * 3);
+    batch(sprigGeo, L.length, (k, off, par, col) => {
+      const sp = L[k];
+      off.set([sp.s.x, sp.s.y - 0.03, sp.s.z], k * 3);
+      par.set([sp.S, sp.yaw, sp.tilt, rnd()], k * 4);
+      const g = greens[(rnd() * greens.length) | 0];
+      col.set([g[0] * 1.3, g[1] * 1.3, g[2] * 1.3], k * 3);
+    }, stemMat);
+    batch(geo, L.length * TIPS.length, (k, off, par, col) => {
+      const sp = L[(k / TIPS.length) | 0], j = k % TIPS.length, t = TIPS[j];
+      const cy = Math.cos(sp.yaw), sy = Math.sin(sp.yaw), ct = Math.cos(sp.tilt), st = Math.sin(sp.tilt);
+      const tx = t[0] * ct - t[1] * st, ty = t[0] * st + t[1] * ct, tz = t[2];
+      const x = sp.s.x + (cy * tx + sy * tz) * sp.S, z = sp.s.z + (-sy * tx + cy * tz) * sp.S;
+      off.set([x, sp.s.y - 0.03 + ty * sp.S + groundJS(sp.s.x, sp.s.z) - groundJS(x, z), z], k * 3);
+      const sc = j === sp.drop ? 0 : (fi === 6 ? 0.042 : 0.024) + rnd() * 0.012 + (j === 0 ? 0.004 : 0);
+      par.set([sc, rnd() * TAU, (rnd() - 0.5) * 0.5 + sp.s.d * 0.3, rnd()], k * 4);
+      const v = 0.88 + rnd() * 0.22;
+      col.set([Math.min(1, sp.fam[0] * v), Math.min(1, sp.fam[1] * v), Math.min(1, sp.fam[2] * v)], k * 3);
     }, flowerMat);
   });
 
@@ -505,7 +552,7 @@ function start() {
     mouse.tx += ((mouse.on ? mouse.x : 0) - mouse.tx) * Math.min(1, dt * 3);
     mouse.ty += ((mouse.on ? mouse.y : 0) - mouse.ty) * Math.min(1, dt * 3);
     uniforms.uMouseOn.value += (mouse.on * (1 - d) - uniforms.uMouseOn.value) * Math.min(1, dt * 4);
-    uniforms.uMouse.value.set(mouse.x, mouse.y);
+    uniforms.uMouse.value.lerp(new THREE.Vector2(mouse.x, mouse.y), uniforms.uMouse.value.x > 5 ? 1 : Math.min(1, dt * 9));
     const sc = (((DEPTH - 6 - uniforms.uTravel.value) % DEPTH) + DEPTH) % DEPTH;
     uniforms.uCamX.value = pathX(sc);
     const ahead = (pathX(sc - 7) - pathX(sc)) / 7;
