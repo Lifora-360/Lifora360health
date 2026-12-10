@@ -77,11 +77,6 @@ var SCRIPT_BASE = (document.currentScript && document.currentScript.src || "asse
   window.addEventListener("scroll", function () { if (!ticking) { ticking = true; raf(function () { ticking = false; onScroll(); }); } }, { passive: true });
   window.addEventListener("resize", function () { if (tangle) layoutTangle(); onScroll(); });
 
-  /* ---------- the Journey page: a double helix turns slowly behind the words ---------- */
-  if (document.body.getAttribute("data-page") === "how" && window.WebGLRenderingContext) {
-    var dm = document.createElement("script"); dm.type = "module"; dm.src = SCRIPT_BASE + "dna.js"; document.head.appendChild(dm);
-  }
-
   /* ---------- the space home page: a 3D journey when the device can draw it, still words otherwise ---------- */
   var space = document.querySelector(".space"), loader = document.querySelector(".loader");
   if (space) {
