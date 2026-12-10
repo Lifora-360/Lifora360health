@@ -1,0 +1,27 @@
+{
+  "_note": "Search titles and descriptions. These win over the comment at the top of each page in src/pages. Keep titles under 60 characters and descriptions under 160.",
+  "index.html": {
+    "title": "Lifora | Doctor-led lifestyle care, online worldwide",
+    "description": "Lifora is a team of doctors and health coaches who walk with you at home for diabetes, thyroid, gut health, PMOS, sleep and weight. Online, worldwide.",
+    "type": "WebPage"
+  },
+  "how-it-works.html": {
+    "title": "How Lifora works | A doctor and coach who stay close",
+    "description": "Say hello, get one unhurried consultation, a plan for food, movement and sleep, and a doctor and health coach who stay close on WhatsApp.",
+    "type": "WebPage",
+    "crumb": "How it works"
+  },
+  "about.html": {
+    "title": "About Lifora | Four doctors who brought medicine home",
+    "description": "Lifora was founded by Dr Navneeth, Dr Divya, Dr Prakash and Dr Sajith, four doctors who believed care shouldn't end at the prescription.",
+    "type": "AboutPage",
+    "crumb": "About"
+  },
+  "contact.html": {
+    "title": "Contact Lifora | WhatsApp or email a doctor",
+    "description": "Message Lifora on WhatsApp at +91 97887 73639 or email contact@lifora360health.com. A Lifora doctor will call to understand what you need.",
+    "type": "ContactPage",
+    "crumb": "Contact"
+  },
+  "404.html": { "noindex": true }
+}
