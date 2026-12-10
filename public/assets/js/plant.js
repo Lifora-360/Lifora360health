@@ -82,8 +82,8 @@ function leafTextures(seed, small) {
   }
   // a thin bright margin
   // a bright margin with a soft cool halo inside it
-  const mw = W * 0.022;
-  for (const x of [0, W]) { const gg = e.createLinearGradient(x, 0, x === 0 ? mw : W - mw, 0); gg.addColorStop(0, "rgba(250,252,255,1)"); gg.addColorStop(0.18, "rgba(235,245,255,0.9)"); gg.addColorStop(0.4, "rgba(170,205,255,0.25)"); gg.addColorStop(1, "rgba(150,190,255,0)"); e.fillStyle = gg; e.fillRect(x === 0 ? 0 : W - mw, 0, mw, H); }
+  const mw = W * 0.03;
+  for (const x of [0, W]) { const gg = e.createLinearGradient(x, 0, x === 0 ? mw : W - mw, 0); gg.addColorStop(0, "rgba(252,253,255,1)"); gg.addColorStop(0.32, "rgba(240,248,255,1)"); gg.addColorStop(0.5, "rgba(190,215,255,0.4)"); gg.addColorStop(1, "rgba(150,190,255,0)"); e.fillStyle = gg; e.fillRect(x === 0 ? 0 : W - mw, 0, mw, H); }
   // a warm amber glow along one edge towards the stalk, as if lit from the ribbon below
   { const gw = e.createLinearGradient(0, H * 0.35, 0, H); gw.addColorStop(0, "rgba(255,140,60,0)"); gw.addColorStop(0.6, "rgba(255,140,60,0.55)"); gw.addColorStop(1, "rgba(255,140,60,0.2)");
     e.globalCompositeOperation = "lighter"; e.fillStyle = gw; e.fillRect(0, H * 0.35, W * 0.05, H * 0.65); e.globalCompositeOperation = "source-over"; }
@@ -210,7 +210,7 @@ function leafMaterial(tex, rough, shared, small) {
         // the underside is paler and greyer
         if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), 0.3) * vec3(1.25, 1.35, 1.1);
         diffuseColor.rgb *= 1.0 - 0.6 * uDim;`)
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance *= emissiveColor.rgb * 2.6 * (1.0 - 0.7 * uDim);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance *= emissiveColor.rgb * 3.6 * (1.0 - 0.7 * uDim);")
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + TRANSLUCENT)
       .replace("#include <opaque_fragment>", `#include <opaque_fragment>
         gl_FragColor.rgb = totalEmissiveRadiance * 1.1 + vec3(0.6, 0.75, 0.9) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 5.0) * 0.04 * (1.0 + uHi) * (1.0 - 0.7 * uDim);`);
@@ -241,7 +241,7 @@ function clearGlass(side) {
       void main() {
         float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.8);
         vec3 c = mix(vec3(0.78, 0.9, 1.0), vec3(1.0, 0.6, 0.3), smoothstep(2.2, 0.1, vY) * 0.5);
-        gl_FragColor = vec4(c * (0.012 + pow(f, 1.6) * 1.7), 1.0);
+        gl_FragColor = vec4(c * (0.012 + pow(f, 1.5) * 2.6), 1.0);
       }`
   });
 }
@@ -300,7 +300,7 @@ export function createPlant(small, renderer) {
   const R0 = small ? 0.032 : 0.028;
   const stemR = (t) => {
     let r = R0 * (1.25 - 0.8 * Math.pow(t, 0.85)) * (1 + 0.25 * Math.exp(-t * 40));
-    for (const a of AT) r += R0 * 0.22 * (1 - a * 0.5) * Math.exp(-Math.pow((t - a) / 0.014, 2));
+    
     return r;
   };
   const cBase = lin("#5a5226"), cMid = lin("#3c6e24"), cTop = lin("#5c9c32");
@@ -351,7 +351,7 @@ export function createPlant(small, renderer) {
   /* ---------- a ribbon of warm light winding up round the stem, made of fine parallel threads ---------- */
   const ribbonU = { uGrow: { value: 0 }, uTime: { value: 0 } };
   // two narrow ribbons of fine threads, crossing as they climb close round the stem
-  for (const [ph, wk] of [[0, 1], [2.7, 0.75]]) {
+  for (const [ph, wk] of [[0, 1]]) {
     const N = 240, M = 10, pos = [], uv = [], idx = [];
     for (let i = 0; i <= N; i++) {
       const s = i / N, t = 0.01 + s * 0.75, c = curve.getPointAt(t), ang = -0.6 + ph + s * Math.PI * 2 * 2.35, rad = 0.2 + (0.05 - 0.2) * Math.pow(s, 0.75) + Math.sin(s * Math.PI * 3 + ph) * 0.02;
@@ -401,17 +401,20 @@ export function createPlant(small, renderer) {
     const node = curve.getPointAt(t), out = new THREE.Vector3(1, 0, 0).applyQuaternion(holder.quaternion);
     const flat = new THREE.Vector3(out.x, 0, out.z).normalize(), plen = 0.22 + rnd() * 0.08;
     const end = node.clone().addScaledVector(flat, plen * 0.85).add(new THREE.Vector3(0, plen * 0.55, 0));
-    const pc = new THREE.CatmullRomCurve3([node.clone(), node.clone().addScaledVector(flat, plen * 0.2).add(new THREE.Vector3(0, plen * 0.3, 0)), end.clone().addScaledVector(out, -plen * 0.18), end, end.clone().addScaledVector(out, len * 0.06)]);
+    holder.position.copy(end); holder.updateMatrix();
+    // the stalk flows on into the leaf and becomes its midrib: its last points follow the blade's own centre line
+    const midY = (q) => Math.sin(q * Math.PI * 0.82) * shape.arch - Math.pow(q, 2.3) * shape.arch * 0.85 + Math.sin(q * Math.PI * 2) * 0.012 * q;
+    const onRib = (q) => new THREE.Vector3(q * len, midY(q) * len, shape.bend * q * q * len).applyMatrix4(holder.matrix);
+    const pc = new THREE.CatmullRomCurve3([node.clone(), node.clone().addScaledVector(flat, plen * 0.2).add(new THREE.Vector3(0, plen * 0.3, 0)), end.clone().addScaledVector(out, -plen * 0.18), end, onRib(0.04), onRib(0.09)]);
     const pr = R0 * 0.42;
-    const stalk = new THREE.Mesh(tubeGeo(pc, 16, small ? 6 : 8, (k) => pr * (1.2 - k * 0.55), () => cMid, 2), stemMat); stalk.castShadow = false;
+    const stalk = new THREE.Mesh(tubeGeo(pc, 20, small ? 6 : 8, (k) => pr * (1.15 - 0.85 * Math.pow(k, 1.5)) * (0.15 + 0.85 * Math.min(1, k / 0.12)), () => cMid, 2), stemMat); stalk.castShadow = false;
     plant.add(stalk);
-    holder.position.copy(end);
     leaf.scale.setScalar(len);
     swing.add(leaf); holder.add(swing); plant.add(holder);
     // a small bud waiting in the angle between stalk and stem
     const ax = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), greenMat);
     ax.scale.set(0.012, 0.03, 0.012); ax.position.copy(node).addScaledVector(flat, R0 * 0.9).add(new THREE.Vector3(0, R0 * 1.2, 0)); ax.rotation.z = -flat.x * 0.5;
-    plant.add(ax);
+    ax.visible = false;
     LEAVES.push({ t, holder, swing, leaf, u, len, side, stalk, ax, seed: rnd() * 6 });
   });
 
@@ -505,7 +508,8 @@ export function createPlant(small, renderer) {
 
   function resize(w, h) { aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix(); }
   const reveal = (mesh, f) => { const g = mesh.geometry; mesh.visible = f > 0.001; g.setDrawRange(0, Math.ceil(g.userData.rings * clamp(f, 0, 1)) * g.userData.ring); };
-  const vTmp = new THREE.Vector3();
+  const vTmp = new THREE.Vector3(), vTmp2 = new THREE.Vector3();
+  const pointer = { x: 0, y: 0, on: 0 };
 
   function update(u, t) {
     const G = range(u, PLANT.grow[0], PLANT.grow[1]);
@@ -530,8 +534,22 @@ export function createPlant(small, renderer) {
       L.leaf.scale.setScalar(L.len * Math.max(0.0001, 0.12 + 0.88 * e) * (e > 0 ? 1 : 0.0001));
       L.u.uOpen.value = ease(range(p, 0.35, 1));
       // 6. once grown, each leaf moves a little on its own
-      L.swing.rotation.z = Math.sin(t * 0.7 + L.seed) * 0.035 * settled;
+      const idleZ = Math.sin(t * 0.7 + L.seed) * 0.035 * settled;
       L.swing.rotation.x = Math.sin(t * 0.53 + L.seed * 2) * 0.025 * settled;
+      // the cursor drags a leaf gently after it: find the small turn that moves its tip towards the pointer
+      let tz = 0, ty = 0;
+      if (pointer.on && settled > 0.5) {
+        const tipAt = (az, ay) => { L.swing.rotation.z = idleZ + az; L.swing.rotation.y = ay; L.swing.updateMatrixWorld(true); return vTmp2.set(L.len * 0.8, 0, 0).applyMatrix4(L.swing.matrixWorld).project(camera); };
+        plant.updateMatrixWorld(true);
+        const p0 = tipAt(0, 0).clone(), pz = tipAt(0.06, 0).clone().sub(p0), py = tipAt(0, 0.06).clone().sub(p0);
+        let dx = pointer.x - p0.x, dy = pointer.y - p0.y; const ra = Math.hypot(dx * aspect, dy);
+        const w = Math.exp(-ra * ra / 0.12) * 0.7; dx *= w; dy *= w;
+        const det = pz.x * py.y - py.x * pz.y;
+        if (Math.abs(det) > 1e-6) { tz = (dx * py.y - py.x * dy) / det * 0.06; ty = (pz.x * dy - dx * pz.y) / det * 0.06; }
+        tz = clamp(tz, -0.3, 0.3); ty = clamp(ty, -0.3, 0.3);
+      }
+      L.dz = (L.dz || 0) + (tz - (L.dz || 0)) * 0.08; L.dy = (L.dy || 0) + (ty - (L.dy || 0)) * 0.08;
+      L.swing.rotation.z = idleZ + L.dz; L.swing.rotation.y = L.dy;
       const near = 1 - clamp(Math.abs(focus - i - 0.6) * 1.6, 0, 1);
       L.u.uHi.value = inLeaves ? near : 0;
       L.u.uDim.value += ((inLeaves ? 1 - near : 0) - L.u.uDim.value) * 0.1;
@@ -564,5 +582,5 @@ export function createPlant(small, renderer) {
     // the lamp behind, in view space, for light shining through leaves and petals
     shared.uBackL.value.copy(vTmp.copy(backW).transformDirection(camera.matrixWorldInverse));
   }
-  return { scene, camera, update, resize, rebuild: () => { keys = null; } };
+  return { scene, camera, update, resize, rebuild: () => { keys = null; }, setPointer: (x, y, on) => { pointer.x = x; pointer.y = y; pointer.on = on; } };
 }

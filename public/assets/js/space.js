@@ -545,7 +545,7 @@ function start() {
     bloom.strength = inPlant ? 0.4 + 0.12 * ease(range(us, PLANT.bud[0], PLANT.end)) : 0.6 + d * 0.1;
     const glOn = us < 4.8 || (inPlant && us < PLANT.end + 0.05);
     canvas.style.opacity = (inPlant ? ease(range(us, PLANT.start, PLANT.start + 0.4)) * (1 - ease(range(us, PLANT.end - 0.25, PLANT.end))) : 1 - ease(range(us, 4.35, 4.8))).toFixed(3);
-    if (inPlant) { plant.update(us, t); scenePass.scene = plant.scene; scenePass.camera = plant.camera; } else { scenePass.scene = scene; scenePass.camera = camera; }
+    if (inPlant) { plant.setPointer(mouse.x, mouse.y, mouse.on); plant.update(us, t); scenePass.scene = plant.scene; scenePass.camera = plant.camera; } else { scenePass.scene = scene; scenePass.camera = camera; }
     sky.draw(us, t);
     finale.draw(us, t);
 
