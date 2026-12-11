@@ -4,7 +4,7 @@
    eases down to a slower pace while the words of a moment are on screen, so they can be read, then picks up again.
    Any wheel, touch or key from the visitor pauses it; it carries on from wherever they are after a few quiet seconds. */
 
-const VMAX = 0.2;            // screen heights per second on open ground (the whole journey takes about 2 minutes)
+const VMAX = 0.32;           // screen heights per second on open ground (the whole journey takes about 2 minutes)
 const SLOW_MIN = 0.42;       // the slowest pace on a line of text, as a share of VMAX (never zero)
 const EDGE = 0.22;           // how far, in screen heights, the slowdown eases in and out around each line
 const RAMP = 1.6;            // seconds to ease up to full pace when it starts
