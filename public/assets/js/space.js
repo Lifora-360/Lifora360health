@@ -14,6 +14,7 @@ import { createSky } from "./sky.js";
 import { createPlant, PLANT } from "./plant.js";
 import { createFinale } from "./finale.js";
 import { createNameFx } from "./namefx.js";
+import { createAutoScroll } from "./autoscroll.js";
 
 const space = document.querySelector(".space");
 const stage = space && space.querySelector(".space-stage");
@@ -582,11 +583,24 @@ function start() {
     requestAnimationFrame(frame);
   }
 
+  // auto scroll: extra rests where the pictures speak (the name, the garden bursting, the named stars, the people joining up)
+  const auto = createAutoScroll({
+    space, stage, END, button: document.querySelector(".auto-toggle"),
+    extraStops: [
+      { u: 1.4, hold: 2.6 },      // Lifora, a journey to a better life
+      { u: 1.98, hold: 1.8 },     // the garden bursts into petals
+      { u: 5.5, hold: 3.2 },      // the named stars, one by one
+      { u: 6.6, hold: 1.4 },      // they settle inside the body
+      { u: 19.38, hold: 1.4 },    // the people link up to you
+    ],
+  });
+
   function ready() {
     space.classList.add("ready");
     const go = () => {
       if (loader) loader.classList.add("gone");
       if (window.scrollY < 40) setTimeout(() => playIntro(mark, { logoOnly: true }), 250);
+      auto.start(window.scrollY < 40 ? 2600 : 1500);
     };
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 400));
   }
