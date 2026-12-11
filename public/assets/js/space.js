@@ -587,11 +587,8 @@ function start() {
   const auto = createAutoScroll({
     space, stage, END, button: document.querySelector(".auto-toggle"),
     extraStops: [
-      { u: 1.4, hold: 2.6 },      // Lifora, a journey to a better life
-      { u: 1.98, hold: 1.8 },     // the garden bursts into petals
-      { u: 5.5, hold: 3.2 },      // the named stars, one by one
-      { u: 6.6, hold: 1.4 },      // they settle inside the body
-      { u: 19.38, hold: 1.4 },    // the people link up to you
+      { u: 1.45, hold: 2.6 },     // Lifora, a journey to a better life (all on screen)
+      { u: 5.75, hold: 3.2 },     // the named stars have all appeared, before they settle into the body
     ],
   });
 
