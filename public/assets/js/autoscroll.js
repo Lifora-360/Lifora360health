@@ -20,10 +20,12 @@ function buildStops(stage, END, extra) {
   const stops = extra.slice();
   stage.querySelectorAll(".beat").forEach((el) => {
     if (el.classList.contains("corner")) return; // "Where we help" is read together with the first leaf
+    // rest on the words when they are fully there: the middle of the time they stay on screen
+    // (the appear and disappear fades are skipped), and after any parts that arrive later
     const at = el.getAttribute("data-in").split(",").map(Number);
-    let read = at[1];
-    el.querySelectorAll(".part").forEach((p) => { read = Math.max(read, Number(p.getAttribute("data-in").split(",")[1])); });
-    if (at[2] < 99) read = Math.min(read + 0.05, at[2] - 0.03);
+    let from = at[1];
+    el.querySelectorAll(".part").forEach((p) => { from = Math.max(from, Number(p.getAttribute("data-in").split(",")[1])); });
+    const read = at[2] < 99 ? (from + at[2]) / 2 : from + 0.4;
     stops.push({ u: read, hold: readTime(wordCount(el)) });
   });
   stops.push({ u: END, hold: 0 });
