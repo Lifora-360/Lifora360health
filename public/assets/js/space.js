@@ -252,7 +252,7 @@ function start() {
   })();
   const groundJS = (x, z) => { const zp = ((z % DEPTH) + DEPTH) % DEPTH / DEPTH * TAU; return -1.1 + 0.78 * (Math.sqrt(x * x + 0.35) - 0.59) + 0.12 * Math.sin(zp * 3 + x * 0.21) + 0.07 * Math.sin(zp * 5 - x * 0.37); };
   const flowers = makeFlowers(2);
-  const nSprigs = Math.round((small ? 150000 : 800000) / TIPS.length);
+  const nSprigs = Math.round((small ? 150000 : 1000000) / TIPS.length);
   const plan = bushes.map((bu) => ({ bu, kinds: [(rnd() * flowers.length) | 0, (rnd() * flowers.length) | 0] }));
   const lists = flowers.map(() => []);
   for (let k = 0; k < nSprigs; k++) {
