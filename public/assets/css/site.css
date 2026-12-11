@@ -433,10 +433,39 @@ body[data-page="how"] main, body[data-page="how"] .site-footer { position: relat
   .space .beat.side::before { content: ""; position: absolute; inset: -18% -10% -22% -10%; z-index: -1; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.5) 60%, transparent); pointer-events: none; }
   .space .beat.side h2, .space .beat.side .lead { text-shadow: 0 1px 2px #000, 0 0 18px rgba(0, 0, 0, 0.95); }
 }
-/* a quiet WhatsApp door in the corner, on every page from the first moment */
-.wa-float { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 60; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+/* quiet doors in the corner, on every page from the first moment: the journey, our story, WhatsApp.
+   Hovering a door lets its name drift in from the left. */
+.quick { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 60; display: flex; flex-direction: column; gap: 10px; }
+.qa { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
   color: rgba(243, 241, 236, 0.82); background: rgba(20, 20, 20, 0.28); border: 1px solid rgba(243, 241, 236, 0.22); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   transition: color 0.2s var(--ease-out, ease), background 0.2s var(--ease-out, ease), border-color 0.2s var(--ease-out, ease), transform 0.1s ease; }
-body:not([data-page="home"]) .wa-float { color: rgba(30, 40, 38, 0.7); background: rgba(255, 255, 255, 0.35); border-color: rgba(30, 40, 38, 0.18); }
-@media (hover: hover) and (pointer: fine) { .wa-float:hover { color: #25D366; border-color: rgba(37, 211, 102, 0.5); } }
-.wa-float:active { transform: scale(0.94); }
+.qa .ql { position: absolute; right: calc(100% + 12px); top: 50%; white-space: nowrap; pointer-events: none; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: rgba(243, 241, 236, 0.92); text-shadow: 0 0 12px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.8);
+  opacity: 0; transform: translate(10px, -50%); filter: blur(3px); transition: opacity 0.35s var(--ease-out, ease), transform 0.35s var(--ease-out, ease), filter 0.35s var(--ease-out, ease); }
+body:not([data-page="home"]) .qa { color: rgba(30, 40, 38, 0.7); background: rgba(255, 255, 255, 0.35); border-color: rgba(30, 40, 38, 0.18); }
+body:not([data-page="home"]) .qa .ql { color: rgba(30, 40, 38, 0.85); text-shadow: 0 0 12px rgba(255, 255, 255, 0.95); }
+body[data-page="how"] .q-journey, body[data-page="about"] .q-story { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .qa:hover { color: #E9CF9E; border-color: rgba(233, 207, 158, 0.55); }
+  body:not([data-page="home"]) .qa:hover { color: #1e2826; border-color: rgba(30, 40, 38, 0.45); }
+  .q-wa:hover, body:not([data-page="home"]) .q-wa:hover { color: #25D366; border-color: rgba(37, 211, 102, 0.5); }
+  .qa:hover .ql { opacity: 1; transform: translate(0, -50%); filter: blur(0); }
+}
+.qa:focus-visible .ql { opacity: 1; transform: translate(0, -50%); filter: blur(0); }
+.qa:active { transform: scale(0.94); }
+@media (prefers-reduced-motion: reduce) { .qa .ql { transition: opacity 0.2s; transform: translate(0, -50%); filter: none; } }
+
+/* auto scroll switch: top left of Home, on from the start, one tap to stop it */
+.auto-toggle { position: fixed; left: max(18px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top, 0px) + 18px); z-index: 60; display: inline-flex; align-items: center; gap: 10px;
+  padding: 7px 12px 7px 10px; border-radius: 999px; font: inherit; font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer;
+  color: rgba(243, 241, 236, 0.78); background: rgba(20, 20, 20, 0.28); border: 1px solid rgba(243, 241, 236, 0.2); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: color 0.2s var(--ease-out, ease), border-color 0.2s var(--ease-out, ease), opacity 0.4s, transform 0.1s ease; }
+.auto-toggle .sw { position: relative; width: 26px; height: 14px; border-radius: 999px; background: rgba(243, 241, 236, 0.18); transition: background 0.25s var(--ease-out, ease); }
+.auto-toggle .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: rgba(243, 241, 236, 0.85); transition: transform 0.25s var(--ease-out, ease); }
+.auto-toggle[aria-pressed="true"] .sw { background: rgba(233, 207, 158, 0.75); }
+.auto-toggle[aria-pressed="true"] .sw::after { transform: translateX(12px); background: #fff; }
+.auto-toggle:active { transform: scale(0.96); }
+@media (hover: hover) and (pointer: fine) { .auto-toggle:hover { color: #F3F1EC; border-color: rgba(233, 207, 158, 0.5); } }
+.auto-toggle[hidden] { display: none; }
+/* keep "Where we help" clear of the switch */
+.space .beat.corner { top: calc(var(--dock-y) + 52px); }
