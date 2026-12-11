@@ -1,42 +1,47 @@
 /* Auto scroll for the Home journey.
    On from the start (unless the visitor's system asks for less motion, or they switched it off earlier in this visit).
-   It moves like a camera on a slow track: it eases up to speed, glides, eases down into each stopping point, rests on the words
-   for as long as they take to read, then carries on. It never jumps between frames.
-   Any wheel, touch or key from the visitor pauses it; it picks up from wherever they are after a few quiet seconds. */
+   It is one unbroken glide, like a camera on a track, from the first word to the last. It never stops: it only
+   eases down to a slower pace while the words of a moment are on screen, so they can be read, then picks up again.
+   Any wheel, touch or key from the visitor pauses it; it carries on from wherever they are after a few quiet seconds. */
 
-const VMAX = 0.42;           // screen heights per second at full glide
-const ACC = 0.38;            // how quickly it speeds up or slows down (screen heights per second, each second)
-const VMIN = 0.035;          // never stall short of a stop
-const READ_WPS = 3.2;        // words read per second (a calm ~190 words a minute)
+const VMAX = 0.2;            // screen heights per second on open ground (the whole journey takes about 2 minutes)
+const SLOW_MIN = 0.42;       // the slowest pace on a line of text, as a share of VMAX (never zero)
+const EDGE = 0.22;           // how far, in screen heights, the slowdown eases in and out around each line
+const RAMP = 1.6;            // seconds to ease up to full pace when it starts
 const IDLE_MS = 4000;        // quiet time after the visitor's own scrolling before auto scroll carries on
 const KEY = "lifora-auto";
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (x) => x * x * (3 - 2 * x);
 const wordCount = (el) => (el.textContent || "").trim().split(/\s+/).filter(Boolean).length;
-const readTime = (words) => Math.max(2, 1 + words / READ_WPS);
 
-// where to rest, in screen heights, and for how long (seconds)
-function buildStops(stage, END, extra) {
-  const stops = extra.slice();
+// the stretches of the journey where words are on screen, with how slowly to pass them
+function buildZones(stage, END, extra) {
+  const zones = extra.slice();
   stage.querySelectorAll(".beat").forEach((el) => {
     if (el.classList.contains("corner")) return; // "Where we help" is read together with the first leaf
-    // rest on the words when they are fully there: the middle of the time they stay on screen
-    // (the appear and disappear fades are skipped), and after any parts that arrive later
     const at = el.getAttribute("data-in").split(",").map(Number);
-    let from = at[1];
+    let from = at[1], to = at[2] < 99 ? at[2] : at[1] + 0.8;
     el.querySelectorAll(".part").forEach((p) => { from = Math.max(from, Number(p.getAttribute("data-in").split(",")[1])); });
-    const read = at[2] < 99 ? (from + at[2]) / 2 : from + 0.4;
-    stops.push({ u: read, hold: readTime(wordCount(el)) });
+    const words = wordCount(el);
+    // more words, a slower pace: about 3 words a second at the slowest
+    const pace = clamp(SLOW_MIN - words / 160, 0.22, SLOW_MIN);
+    zones.push({ from, to, pace });
   });
-  stops.push({ u: END, hold: 0 });
-  stops.sort((a, b) => a.u - b.u);
-  // two rests very close together become one longer rest
-  const merged = [];
-  for (const s of stops) {
-    const p = merged[merged.length - 1];
-    if (p && s.u - p.u < 0.12) { p.u = Math.max(p.u, s.u); p.hold = Math.max(p.hold, s.hold) + 0.5; } else merged.push({ ...s });
+  return zones.map((z) => ({ ...z, to: Math.min(z.to, END) })).sort((a, b) => a.from - b.from);
+}
+
+// pace multiplier at a point of the journey: 1 on open ground, down to the zone's pace on a line
+function paceAt(zones, u) {
+  let m = 1;
+  for (const z of zones) {
+    if (u < z.from - EDGE || u > z.to + EDGE) continue;
+    const inside = u >= z.from && u <= z.to ? 1 : 0;
+    const dIn = u < z.from ? (z.from - u) / EDGE : u > z.to ? (u - z.to) / EDGE : 0;
+    const w = inside ? 1 : 1 - smooth(clamp(dIn, 0, 1));
+    m = Math.min(m, 1 - (1 - z.pace) * w);
   }
-  return merged;
+  return Math.max(0.2, m);
 }
 
 export function createAutoScroll({ space, stage, END, extraStops, button }) {
@@ -44,14 +49,13 @@ export function createAutoScroll({ space, stage, END, extraStops, button }) {
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const saved = sessionStorage.getItem(KEY);
   let on = saved ? saved === "1" : !reduce;
-  const stops = buildStops(stage, END, extraStops);
+  const zones = buildZones(stage, END, extraStops);
 
-  // the motion: x is where we are (screen heights from the top of the journey), v its speed
-  let x = 0, v = 0, phase = "hold", target = null, holdUntil = 0, idleUntil = 0, started = false, running = false, last = 0;
+  let u = 0, since = 0, idleUntil = 0, started = false, running = false, last = 0;
   const vh = () => window.innerHeight;
   const top = () => space.getBoundingClientRect().top + window.scrollY;
   const pos = () => clamp((window.scrollY - top()) / vh(), 0, END);
-  const go = (u) => window.scrollTo({ top: top() + u * vh(), left: 0, behavior: "instant" });
+  const go = (x) => window.scrollTo({ top: top() + x * vh(), left: 0, behavior: "instant" });
 
   function show() {
     button.setAttribute("aria-pressed", on ? "true" : "false");
@@ -59,7 +63,7 @@ export function createAutoScroll({ space, stage, END, extraStops, button }) {
   }
   button.addEventListener("click", () => {
     on = !on; sessionStorage.setItem(KEY, on ? "1" : "0"); show();
-    v = 0; phase = "hold"; holdUntil = performance.now() + 600; idleUntil = 0;
+    since = 0; idleUntil = 0;
     if (on) run();
   });
   show();
@@ -77,30 +81,14 @@ export function createAutoScroll({ space, stage, END, extraStops, button }) {
     if (!on || !started) { running = false; return; }
     requestAnimationFrame(tick);
     const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
-    if (document.hidden) { v = 0; phase = "hold"; holdUntil = now + 500; return; }
-    // the visitor is in charge: follow them, and carry on from where they stopped
-    if (now < idleUntil) { x = pos(); v = 0; phase = "hold"; holdUntil = idleUntil; return; }
-
-    if (phase === "hold") {
-      v = 0;
-      if (now < holdUntil) return;
-      x = pos();
-      target = stops.find((s) => s.u > x + 0.02);
-      if (!target) return; // the end of the journey: rest here
-      phase = "move";
-    }
-
-    // moving: speed up from rest, cruise, then brake so that we arrive gently on the stop
-    const rem = target.u - x;
-    if (rem <= 0.0015) {
-      x = target.u; v = 0; phase = "hold"; go(x);
-      holdUntil = now + target.hold * 1000;
-      return;
-    }
-    const brake = (v * v) / (2 * ACC);
-    v = rem <= brake + 0.02 ? Math.max(VMIN, v - ACC * dt) : Math.min(VMAX, v + ACC * dt);
-    x = Math.min(target.u, x + v * dt);
-    go(x);
+    if (document.hidden) { since = 0; return; }
+    // the visitor is in charge: follow them, and carry on from where they stopped, easing back in
+    if (now < idleUntil) { u = pos(); since = 0; return; }
+    if (u >= END) return; // the end of the journey
+    since += dt;
+    const ramp = smooth(clamp(since / RAMP, 0, 1));
+    u = Math.min(END, u + VMAX * ramp * paceAt(zones, u) * dt);
+    go(u);
   }
   function run() { if (!running && started) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
 
@@ -108,8 +96,8 @@ export function createAutoScroll({ space, stage, END, extraStops, button }) {
     // called once the opening has settled
     start(delay) {
       button.hidden = false;
-      started = true; holdUntil = performance.now() + (delay || 0);
-      if (on) run();
+      started = true;
+      if (on) setTimeout(run, delay || 0);
     },
   };
 }
