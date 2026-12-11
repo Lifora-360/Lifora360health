@@ -584,12 +584,7 @@ function start() {
   }
 
   // auto scroll: extra rests where the pictures speak (the name, the garden bursting, the named stars, the people joining up)
-  const auto = createAutoScroll({
-    space, stage, END, button: document.querySelector(".auto-toggle"),
-    extraStops: [
-      { from: 1.2, to: 1.7, pace: 0.5 },   // Lifora, a journey to a better life
-    ],
-  });
+  const auto = createAutoScroll({ space, stage, END, button: document.querySelector(".auto-toggle") });
 
   function ready() {
     space.classList.add("ready");
