@@ -23,5 +23,49 @@
     "type": "ContactPage",
     "crumb": "Contact"
   },
-  "404.html": { "noindex": true }
+  "privacy.html": {
+    "title": "Privacy policy | Lifora",
+    "description": "How Lifora collects, uses, shares and protects your personal and health information, and the rights you have over it.",
+    "type": "WebPage",
+    "crumb": "Privacy policy",
+    "legal": true
+  },
+  "terms.html": {
+    "title": "Terms of use | Lifora",
+    "description": "The terms for using the Lifora website and Lifora's online doctor-led care, coaching and supplements.",
+    "type": "WebPage",
+    "crumb": "Terms of use",
+    "legal": true
+  },
+  "refunds.html": {
+    "title": "Refunds and cancellations | Lifora",
+    "description": "How to cancel or reschedule a Lifora consultation or program, return supplements, and get a refund.",
+    "type": "WebPage",
+    "crumb": "Refunds and cancellations",
+    "legal": true
+  },
+  "shipping.html": {
+    "title": "Shipping policy | Lifora",
+    "description": "Where Lifora ships supplements, how long delivery takes, delivery charges and tracking.",
+    "type": "WebPage",
+    "crumb": "Shipping policy",
+    "legal": true
+  },
+  "medical-disclaimer.html": {
+    "title": "Medical disclaimer | Lifora",
+    "description": "What the information on the Lifora website is and isn't, and what to do in a medical emergency.",
+    "type": "WebPage",
+    "crumb": "Medical disclaimer",
+    "legal": true
+  },
+  "grievance.html": {
+    "title": "Grievances and company details | Lifora",
+    "description": "Lifora's registered company details and how to raise a complaint with our grievance officer.",
+    "type": "WebPage",
+    "crumb": "Grievances",
+    "legal": true
+  },
+  "404.html": {
+    "noindex": true
+  }
 }

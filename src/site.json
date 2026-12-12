@@ -6,5 +6,19 @@
   "whatsappDisplay": "+91 97887 73639",
   "whatsappText": "Hi Lifora, I'd like to know more.",
   "email": "contact@lifora360health.com",
-  "web3formsKey": ""
+  "web3formsKey": "",
+  "_legal_note": "Facts shown on the legal pages (privacy, terms, refunds, shipping, grievance). Anything still in [square brackets] is a placeholder: the build prints a warning for each one.",
+  "legalName": "[Registered name of the company or firm]",
+  "entityType": "[Private limited company / LLP / partnership / proprietorship]",
+  "regAddress": "[Registered office address, city, state, PIN]",
+  "cin": "[CIN or LLPIN, if any]",
+  "gstin": "[GSTIN, if registered]",
+  "fssai": "[FSSAI licence number for supplements]",
+  "grievanceName": "[Grievance officer's full name]",
+  "grievanceRole": "[Designation, e.g. Director]",
+  "grievanceEmail": "support@lifora360health.com",
+  "grievancePhone": "+91 97887 73639",
+  "privacyEmail": "support@lifora360health.com",
+  "courtsCity": "[City whose courts handle disputes]",
+  "legalUpdated": "12 December 2026"
 }

@@ -469,3 +469,35 @@ body[data-page="how"] .q-journey, body[data-page="about"] .q-story { display: no
 .auto-toggle[hidden] { display: none; }
 /* keep "Where we help" clear of the switch */
 .space .beat.corner { top: calc(var(--dock-y) + 52px); }
+
+/* ---------- legal pages: quiet, readable, Ghost white ---------- */
+body[data-page="privacy"], body[data-page="terms"], body[data-page="refunds"], body[data-page="shipping"], body[data-page="disclaimer"], body[data-page="grievance"] { background: #F8F8FF; --paper: #F8F8FF; }
+.legal { padding-block: clamp(7rem, 16vh, 10rem) clamp(4rem, 10vh, 6rem); }
+.legal h1 { font-size: clamp(2.6rem, 1.8rem + 3vw, 4.2rem); margin-top: 0.9rem; }
+.legal .updated { margin-top: 1rem; font-size: var(--s-small); color: var(--muted); }
+.legal .summary { margin-top: 2.4rem; font-size: var(--s-lead); line-height: 1.6; color: var(--muted); max-width: 40ch; }
+.legal .summary a, .prose a { color: var(--teal); text-underline-offset: 3px; }
+.prose { margin-top: 3.5rem; }
+.prose h2 { font-size: clamp(1.6rem, 1.35rem + 0.9vw, 2.1rem); margin: 3.2rem 0 1rem; }
+.prose h2:first-child { margin-top: 0; }
+.prose p, .prose li, .prose dd { max-width: 66ch; }
+.prose p + p, .prose ul + p, .prose p + ul { margin-top: 1rem; }
+.prose ul { margin: 0; padding-left: 1.2rem; }
+.prose li + li { margin-top: 0.55rem; }
+.prose li::marker { color: var(--gold-ink); }
+.prose strong { font-weight: 500; color: var(--teal); }
+.facts { display: grid; grid-template-columns: minmax(9rem, max-content) 1fr; gap: 0.7rem 2rem; margin: 0; }
+.facts dt { color: var(--muted); font-size: var(--s-small); letter-spacing: 0.04em; padding-top: 0.15rem; }
+.facts dd { margin: 0; }
+@media (max-width: 560px) { .facts { grid-template-columns: 1fr; gap: 0.1rem; } .facts dd { margin-bottom: 0.8rem; } }
+.todo { background: #FFF1C2; color: #6B4A00; padding: 0.05em 0.35em; border-radius: 4px; }
+.legal-nav { margin-top: clamp(4rem, 10vh, 6rem); padding-top: 1.6rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0 1.6rem; font-size: var(--s-small); }
+.legal-nav a { color: var(--muted); text-decoration: none; padding-block: 0.6rem; }
+.legal-nav a:hover, .legal-nav a[aria-current] { color: var(--teal); }
+.legal-nav a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
+.site-footer .legal-links { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 1.3rem; font-size: 0.8rem; }
+.site-footer .legal-links a { color: var(--muted); text-decoration: none; padding-block: 0.4rem; }
+.site-footer .legal-links a:hover { color: var(--teal); text-decoration: underline; }
+body[data-page="home"] .site-footer .legal-links a { color: rgba(246, 239, 229, 0.55); }
+body[data-page="home"] .site-footer .legal-links a:hover { color: #F6EFE5; }
+.facts + p { margin-top: 1.4rem; }
