@@ -471,7 +471,7 @@ body[data-page="how"] .q-journey, body[data-page="about"] .q-story { display: no
 .space .beat.corner { top: calc(var(--dock-y) + 52px); }
 
 /* ---------- legal pages: quiet, readable, Ghost white ---------- */
-body[data-page="privacy"], body[data-page="terms"], body[data-page="refunds"], body[data-page="shipping"], body[data-page="disclaimer"], body[data-page="grievance"] { background: #F8F8FF; --paper: #F8F8FF; }
+body[data-page="privacy"], body[data-page="terms"], body[data-page="refunds"], body[data-page="disclaimer"], body[data-page="grievance"] { background: #F8F8FF; --paper: #F8F8FF; }
 .legal { padding-block: clamp(7rem, 16vh, 10rem) clamp(4rem, 10vh, 6rem); }
 .legal h1 { font-size: clamp(2.6rem, 1.8rem + 3vw, 4.2rem); margin-top: 0.9rem; }
 .legal .updated { margin-top: 1rem; font-size: var(--s-small); color: var(--muted); }

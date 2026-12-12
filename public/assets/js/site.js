@@ -64,7 +64,7 @@ var SCRIPT_VER = ((document.currentScript && document.currentScript.src || "").s
   var toned = [].slice.call(document.querySelectorAll("[data-tone]")), curTone = null;
   var photos = [].slice.call(document.querySelectorAll(".photo.parallax"));
   // one solid colour for each page, never changing on scroll
-  var PAGE_BG = { home: "#000000", how: "#F0F8FF", about: "#FFF8E7", contact: "#F0FFF0", "404": "#F8F4FF", privacy: "#F8F8FF", terms: "#F8F8FF", refunds: "#F8F8FF", shipping: "#F8F8FF", disclaimer: "#F8F8FF", grievance: "#F8F8FF" };
+  var PAGE_BG = { home: "#000000", how: "#F0F8FF", about: "#FFF8E7", contact: "#F0FFF0", "404": "#F8F4FF", privacy: "#F8F8FF", terms: "#F8F8FF", refunds: "#F8F8FF", disclaimer: "#F8F8FF", grievance: "#F8F8FF" };
   var pageBg = PAGE_BG[document.body.getAttribute("data-page")];
   if (pageBg) { document.body.style.backgroundColor = pageBg; document.body.classList.toggle("dark", pageBg === "#000000"); }
   function toneAndDrift(vh) {

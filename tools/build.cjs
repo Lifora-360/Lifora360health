@@ -94,7 +94,7 @@ for (const f of fs.readdirSync(pagesDir).filter((f) => f.endsWith(".html"))) {
   fs.writeFileSync(path.join(root, "public", f), html);
   console.log("built public/" + f);
 }
-const order = ["/", "/how-it-works", "/about", "/contact", "/privacy", "/terms", "/refunds", "/shipping", "/medical-disclaimer", "/grievance"];
+const order = ["/", "/how-it-works", "/about", "/contact", "/privacy", "/terms", "/refunds", "/medical-disclaimer", "/grievance"];
 sitemap.sort((a, b) => order.indexOf(a.loc.slice(site.domain.length)) - order.indexOf(b.loc.slice(site.domain.length)));
 fs.writeFileSync(path.join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod><priority>${u.priority}</priority></url>`).join("\n")}\n</urlset>\n`);
 console.log("built public/sitemap.xml");

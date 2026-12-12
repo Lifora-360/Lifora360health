@@ -32,23 +32,16 @@
   },
   "terms.html": {
     "title": "Terms of use | Lifora",
-    "description": "The terms for using the Lifora website and Lifora's online doctor-led care, coaching and supplements.",
+    "description": "The terms for using the Lifora website and Lifora's online doctor-led care and coaching.",
     "type": "WebPage",
     "crumb": "Terms of use",
     "legal": true
   },
   "refunds.html": {
     "title": "Refunds and cancellations | Lifora",
-    "description": "How to cancel or reschedule a Lifora consultation or program, return supplements, and get a refund.",
+    "description": "How to cancel or reschedule a Lifora consultation or program, and get a refund.",
     "type": "WebPage",
     "crumb": "Refunds and cancellations",
-    "legal": true
-  },
-  "shipping.html": {
-    "title": "Shipping policy | Lifora",
-    "description": "Where Lifora ships supplements, how long delivery takes, delivery charges and tracking.",
-    "type": "WebPage",
-    "crumb": "Shipping policy",
     "legal": true
   },
   "medical-disclaimer.html": {
