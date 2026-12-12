@@ -6,5 +6,16 @@
   "whatsappDisplay": "+91 97887 73639",
   "whatsappText": "Hi Lifora, I'd like to know more.",
   "email": "contact@lifora360health.com",
-  "web3formsKey": ""
+  "web3formsKey": "",
+  "_legal_note": "Facts shown on the legal pages (privacy, terms, refunds, grievance). Anything in [square brackets] is a placeholder: it shows highlighted on the page and the build prints a warning.",
+  "legalName": "Lifora 360 Health Private Limited",
+  "entityType": "Private limited company",
+  "regAddress": "Madurai, Tamil Nadu, India",
+  "grievanceName": "Dr Prakash",
+  "grievanceRole": "Co-founder",
+  "grievanceEmail": "support@lifora360health.com",
+  "grievancePhone": "+91 97887 73639",
+  "privacyEmail": "support@lifora360health.com",
+  "courtsCity": "Madurai, Tamil Nadu",
+  "legalUpdated": "12 December 2026"
 }
