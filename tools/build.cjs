@@ -29,12 +29,13 @@ const config = JSON.stringify({ email: site.email, whatsapp: site.whatsapp, what
 const seo = JSON.parse(fs.readFileSync(path.join(root, "src/seo.json"), "utf8"));
 const D = site.domain, ORG = D + "/#organization", SITE = D + "/#website";
 const founders = [
-  { id: "navneeth", name: "Dr Navneeth", degrees: ["MBBS", "MD"] },
-  { id: "divya", name: "Dr Divya" },
-  { id: "prakash", name: "Dr Prakash" },
-  { id: "sajith", name: "Dr Sajith", degrees: ["MBBS"] }
+  { id: "prakash", name: "Dr Prakash", title: "Co-founder" },
+  { id: "sajith", name: "Dr Sajith", title: "Co-founder", degrees: ["MBBS"] },
+  { id: "navneeth", name: "Dr Navneeth", title: "Honorary Director", degrees: ["MBBS", "MD"] },
+  { id: "divya", name: "Dr Divya", title: "Honorary Director" }
 ].map((f) => ({
-  "@type": "Person", "@id": `${D}/about#${f.id}`, name: f.name, honorificPrefix: "Dr", jobTitle: "Co-founder", worksFor: { "@id": ORG },
+  "@type": "Person", "@id": `${D}/about#${f.id}`, name: f.name, honorificPrefix: "Dr", jobTitle: f.title,
+  ...(f.title === "Co-founder" ? { worksFor: { "@id": ORG } } : { affiliation: { "@id": ORG } }),
   ...(f.degrees ? { hasCredential: f.degrees.map((d) => ({ "@type": "EducationalOccupationalCredential", credentialCategory: "degree", name: d })) } : {})
 }));
 const org = {
@@ -43,7 +44,8 @@ const org = {
   description: "Lifora is a doctor-led online care team. Doctors and health coaches walk with people at home, through food, movement, sleep and a calmer mind, alongside the right medical care. Online, worldwide.",
   slogan: site.tagline, email: site.email, telephone: "+" + site.whatsapp, areaServed: { "@type": "Place", name: "Worldwide" },
   contactPoint: [{ "@type": "ContactPoint", contactType: "customer service", telephone: "+" + site.whatsapp, email: site.email, url: D + "/contact", availableLanguage: ["English"], areaServed: "Worldwide" }],
-  founder: founders.map((f) => ({ "@id": f["@id"] })),
+  founder: founders.filter((f) => f.jobTitle === "Co-founder").map((f) => ({ "@id": f["@id"] })),
+  member: founders.filter((f) => f.jobTitle !== "Co-founder").map((f) => ({ "@type": "OrganizationRole", roleName: "Honorary Director", member: { "@id": f["@id"] } })),
   knowsAbout: ["Type 2 diabetes", "High blood pressure", "Thyroid disorders", "Fatty liver", "High cholesterol", "Weight management", "Gut health", "Dysbiosis", "SIBO and SIFO", "Irritable bowel syndrome (IBS)", "GERD", "Food intolerance", "PMOS (formerly called PCOS)", "Migraine", "Sleep", "Memory and focus", "Mood and counselling", "Muscle and strength", "Nutrient deficiencies", "GLP-1 treatment", "Lifestyle medicine"]
 };
 const website = { "@type": "WebSite", "@id": SITE, url: D + "/", name: "Lifora", inLanguage: "en", publisher: { "@id": ORG } };

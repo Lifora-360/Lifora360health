@@ -2,7 +2,7 @@
 
 > Lifora (lifora360health.com) is a doctor-led online care team. Doctors and health coaches walk with people at home, through food, movement, sleep and a calmer mind, alongside the right medical care. Lifora works online, so people can join from any country.
 
-Lifora was founded by four doctors: Dr Navneeth (MBBS, MD), Dr Divya, Dr Prakash and Dr Sajith (MBBS). They spent years writing prescriptions and watching the same people come back a little more unwell each time, so they built care that doesn't stop at a prescription. The name means "life and flora": health, like a garden, grows with care, season after season.
+Lifora was founded by two doctors, Dr Prakash and Dr Sajith (MBBS). Dr Navneeth (MBBS, MD) and Dr Divya are its honorary directors. They spent years writing prescriptions and watching the same people come back a little more unwell each time, so they built care that doesn't stop at a prescription. The name means "life and flora": health, like a garden, grows with care, season after season.
 
 ## Where Lifora helps
 
@@ -38,5 +38,5 @@ Each person has a doctor, a health coach, a support team and a care manager.
 
 - [Home](https://lifora360health.com/): what Lifora is and where it helps
 - [How it works](https://lifora360health.com/how-it-works): the journey, step by step
-- [About](https://lifora360health.com/about): the four founding doctors and why they began Lifora
+- [About](https://lifora360health.com/about): the founding doctors, the honorary directors, and why Lifora began
 - [Contact](https://lifora360health.com/contact): WhatsApp, email and common questions
