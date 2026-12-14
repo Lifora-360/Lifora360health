@@ -64,7 +64,7 @@ var SCRIPT_VER = ((document.currentScript && document.currentScript.src || "").s
   var toned = [].slice.call(document.querySelectorAll("[data-tone]")), curTone = null;
   var photos = [].slice.call(document.querySelectorAll(".photo.parallax"));
   // one solid colour for each page, never changing on scroll
-  var PAGE_BG = { home: "#000000", how: "#F0F8FF", about: "#FFF8E7", contact: "#F0FFF0", "404": "#F8F4FF" };
+  var PAGE_BG = { home: "#000000", how: "#F0F8FF", about: "#FFF8E7", contact: "#F0FFF0", "404": "#F8F4FF", privacy: "#F8F8FF", terms: "#F8F8FF", refunds: "#F8F8FF", disclaimer: "#F8F8FF", grievance: "#F8F8FF" };
   var pageBg = PAGE_BG[document.body.getAttribute("data-page")];
   if (pageBg) { document.body.style.backgroundColor = pageBg; document.body.classList.toggle("dark", pageBg === "#000000"); }
   function toneAndDrift(vh) {
@@ -177,9 +177,9 @@ var SCRIPT_VER = ((document.currentScript && document.currentScript.src || "").s
     var list = (box.getAttribute("data-words") || "").split("|");
     var cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true"); box.appendChild(cv);
     // where each problem lives in the body (x across, y down; the figure is 1 tall)
-    var home = { "Sleep": [0, 0.03], "Migraine": [0.035, 0.055], "Mood": [-0.035, 0.08], "Focus": [0.01, 0.105], "Thyroid": [0, 0.165],
+    var home = { "Sleep": [0, 0.03], "Migraine": [0.035, 0.055], "Mood": [-0.035, 0.08], "Focus": [0.01, 0.105], "Hypothyroid": [0, 0.165],
       "Blood pressure": [-0.06, 0.27], "Cholesterol": [0.07, 0.29], "Acidity": [0, 0.35], "Fatty liver": [0.1, 0.39], "Sugar": [0.03, 0.43],
-      "Gut": [-0.05, 0.46], "Bloating": [-0.1, 0.5], "Food intolerance": [0.07, 0.5], "PMOS": [0, 0.56], "Weight": [0.13, 0.6], "Energy": [-0.3, 0.54] };
+      "Gut": [-0.05, 0.46], "Bloating": [-0.1, 0.5], "Food intolerance": [0.07, 0.5], "PCOS / PMOS": [0, 0.56], "Weight": [0.13, 0.6], "Energy": [-0.3, 0.54] };
     var J = { head: [0, 0.065], chin: [0, 0.13], neck: [0, 0.165], ls: [-0.21, 0.2], rs: [0.21, 0.2], le: [-0.29, 0.37], re: [0.29, 0.37], lh: [-0.3, 0.54], rh: [0.33, 0.54],
       chest: [0, 0.28], belly: [0, 0.44], pelvis: [0, 0.56], lp: [-0.12, 0.59], rp: [0.12, 0.59], lk: [-0.13, 0.78], rk: [0.13, 0.78], lf: [-0.15, 0.98], rf: [0.15, 0.98] };
     var bones = [["chin", "neck"], ["neck", "ls"], ["neck", "rs"], ["ls", "le"], ["le", "lh"], ["rs", "re"], ["re", "rh"], ["neck", "chest"], ["chest", "belly"], ["belly", "pelvis"],

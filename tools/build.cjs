@@ -29,12 +29,13 @@ const config = JSON.stringify({ email: site.email, whatsapp: site.whatsapp, what
 const seo = JSON.parse(fs.readFileSync(path.join(root, "src/seo.json"), "utf8"));
 const D = site.domain, ORG = D + "/#organization", SITE = D + "/#website";
 const founders = [
-  { id: "navneeth", name: "Dr Navneeth", degrees: ["MBBS", "MD"] },
-  { id: "divya", name: "Dr Divya" },
-  { id: "prakash", name: "Dr Prakash" },
-  { id: "sajith", name: "Dr Sajith", degrees: ["MBBS"] }
+  { id: "prakash", name: "Dr Prakash", title: "Co-founder" },
+  { id: "sajith", name: "Dr Sajith", title: "Co-founder", degrees: ["MBBS"] },
+  { id: "navneeth", name: "Dr Navneeth", title: "Honorary Director", degrees: ["MBBS", "MD"] },
+  { id: "divya", name: "Dr Divya", title: "Honorary Director" }
 ].map((f) => ({
-  "@type": "Person", "@id": `${D}/about#${f.id}`, name: f.name, honorificPrefix: "Dr", jobTitle: "Co-founder", worksFor: { "@id": ORG },
+  "@type": "Person", "@id": `${D}/about#${f.id}`, name: f.name, honorificPrefix: "Dr", jobTitle: f.title,
+  ...(f.title === "Co-founder" ? { worksFor: { "@id": ORG } } : { affiliation: { "@id": ORG } }),
   ...(f.degrees ? { hasCredential: f.degrees.map((d) => ({ "@type": "EducationalOccupationalCredential", credentialCategory: "degree", name: d })) } : {})
 }));
 const org = {
@@ -43,7 +44,8 @@ const org = {
   description: "Lifora is a doctor-led online care team. Doctors and health coaches walk with people at home, through food, movement, sleep and a calmer mind, alongside the right medical care. Online, worldwide.",
   slogan: site.tagline, email: site.email, telephone: "+" + site.whatsapp, areaServed: { "@type": "Place", name: "Worldwide" },
   contactPoint: [{ "@type": "ContactPoint", contactType: "customer service", telephone: "+" + site.whatsapp, email: site.email, url: D + "/contact", availableLanguage: ["English"], areaServed: "Worldwide" }],
-  founder: founders.map((f) => ({ "@id": f["@id"] })),
+  founder: founders.filter((f) => f.jobTitle === "Co-founder").map((f) => ({ "@id": f["@id"] })),
+  member: founders.filter((f) => f.jobTitle !== "Co-founder").map((f) => ({ "@type": "OrganizationRole", roleName: "Honorary Director", member: { "@id": f["@id"] } })),
   knowsAbout: ["Type 2 diabetes", "High blood pressure", "Thyroid disorders", "Fatty liver", "High cholesterol", "Weight management", "Gut health", "Dysbiosis", "SIBO and SIFO", "Irritable bowel syndrome (IBS)", "GERD", "Food intolerance", "PMOS (formerly called PCOS)", "Migraine", "Sleep", "Memory and focus", "Mood and counselling", "Muscle and strength", "Nutrient deficiencies", "GLP-1 treatment", "Lifestyle medicine"]
 };
 const website = { "@type": "WebSite", "@id": SITE, url: D + "/", name: "Lifora", inLanguage: "en", publisher: { "@id": ORG } };
@@ -67,6 +69,10 @@ const lastmod = (file) => {
   catch { return new Date().toISOString().slice(0, 10); }
 };
 const sitemap = [];
+// Legal facts still in [square brackets] are placeholders: they show highlighted on the page and the build warns about each one.
+const todo = Object.entries(site).filter(([k, v]) => typeof v === "string" && /^\[.*\]$/.test(v));
+todo.forEach(([k, v]) => console.warn(`warning: src/site.json "${k}" is still a placeholder: ${v}`));
+const siteShown = { ...site, ...Object.fromEntries(todo.map(([k, v]) => [k, `<mark class="todo">${v}</mark>`])) };
 
 const pagesDir = path.join(root, "src/pages");
 for (const f of fs.readdirSync(pagesDir).filter((f) => f.endsWith(".html"))) {
@@ -77,12 +83,12 @@ for (const f of fs.readdirSync(pagesDir).filter((f) => f.endsWith(".html"))) {
   if (m) src = src.slice(m[0].length);
   const urlPath = f === "index.html" ? "/" : "/" + f.replace(/\.html$/, "");
   const schema = schemaFor(f, meta, info, site.domain + urlPath, src);
-  if (!info.noindex) sitemap.push({ loc: site.domain + urlPath, lastmod: lastmod("src/pages/" + f), priority: f === "index.html" ? "1.0" : "0.8" });
-  let html = part("head") + part("header") + src + part("footer");
+  if (!info.noindex) sitemap.push({ loc: site.domain + urlPath, lastmod: lastmod("src/pages/" + f), priority: f === "index.html" ? "1.0" : info.legal ? "0.3" : "0.8" });
+  let html = part("head") + part("header") + src.replace("{{legalnav}}", part("legal-nav")) + part("footer");
   html = html
     .replace(/\{\{cur:(\w+)\}\}/g, (_, p) => (p === meta.page ? 'aria-current="page"' : ""))
     .replace(/\{\{icon:(\w+)\}\}/g, (_, n) => icons[n] || "")
-    .replace(/\{\{(\w+)\}\}/g, (_, k) => ({ title: meta.title, description: meta.description, page: meta.page, path: urlPath, dockState: meta.page === "home" ? " hidden" : "", wa, config, schema, robots: info.noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1", year: new Date().getFullYear(), ...site })[k] ?? `{{${k}}}`);
+    .replace(/\{\{(\w+)\}\}/g, (_, k) => ({ title: meta.title, description: meta.description, page: meta.page, path: urlPath, dockState: meta.page === "home" ? " hidden" : "", wa, config, schema, robots: info.noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1", year: new Date().getFullYear(), ...siteShown })[k] ?? `{{${k}}}`);
   // the 404 page is served from any URL, so its links must start at the site root
   if (f === "404.html") html = html.replace(/(href|src)="(assets\/|[a-z-]+\.html)/g, '$1="/$2');
   // a fingerprint of the site's own CSS and scripts, so a returning browser never mixes an old stylesheet with new pages
@@ -90,7 +96,7 @@ for (const f of fs.readdirSync(pagesDir).filter((f) => f.endsWith(".html"))) {
   fs.writeFileSync(path.join(root, "public", f), html);
   console.log("built public/" + f);
 }
-const order = ["/", "/how-it-works", "/about", "/contact"];
+const order = ["/", "/how-it-works", "/about", "/contact", "/privacy", "/terms", "/refunds", "/medical-disclaimer", "/grievance"];
 sitemap.sort((a, b) => order.indexOf(a.loc.slice(site.domain.length)) - order.indexOf(b.loc.slice(site.domain.length)));
 fs.writeFileSync(path.join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod><priority>${u.priority}</priority></url>`).join("\n")}\n</urlset>\n`);
 console.log("built public/sitemap.xml");
