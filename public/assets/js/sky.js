@@ -42,9 +42,9 @@ const SHINS = [
 // the problems, and where each one lives in the body
 const NAMED = [
   ["Sugar", 0.004, 0.52], ["Blood pressure", -0.082, 0.36], ["Weight", -0.1, 0.672], ["Gut", -0.07, 0.585],
-  ["Sleep", -0.032, 0.152], ["Thyroid", 0.004, 0.25], ["Fatty liver", 0.078, 0.47], ["Cholesterol", 0.082, 0.362],
+  ["Sleep", -0.032, 0.152], ["Hypothyroid", 0.004, 0.25], ["Fatty liver", 0.078, 0.47], ["Cholesterol", 0.082, 0.362],
   ["Mood", 0.034, 0.154], ["Energy", -0.002, 0.42], ["Migraine", -0.032, 0.086], ["Bloating", 0.072, 0.585],
-  ["PMOS", 0.004, 0.74], ["Acidity", -0.076, 0.47], ["Focus", 0.034, 0.088], ["Food intolerance", 0.012, 0.635]
+  ["PCOS / PMOS", 0.004, 0.74], ["Acidity", -0.076, 0.47], ["Focus", 0.034, 0.088], ["Food intolerance", 0.012, 0.635]
 ];
 
 function bodyLoop() {
