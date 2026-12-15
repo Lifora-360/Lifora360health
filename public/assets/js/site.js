@@ -81,7 +81,10 @@ var SCRIPT_VER = ((document.currentScript && document.currentScript.src || "").s
   /* ---------- the space home page: a 3D journey when the device can draw it, still words otherwise ---------- */
   var space = document.querySelector(".space"), loader = document.querySelector(".loader");
   if (space) {
-    var gl3d = !reduce && (function () { try { var c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; } })();
+    /* search engines and devices with no real graphics chip (software WebGL) get the still page:
+       the million-flower valley would stall them for minutes and Google's renderer gives up */
+    var bot = /bot|crawl|spider|slurp|google-inspectiontool|lighthouse|headlesschrome|preview/i.test(navigator.userAgent || "") || navigator.webdriver;
+    var gl3d = !reduce && !bot && (function () { try { var c = document.createElement("canvas"), o = { failIfMajorPerformanceCaveat: true }; return !!(window.WebGLRenderingContext && (c.getContext("webgl2", o) || c.getContext("webgl", o))); } catch (e) { return false; } })();
     var still = function () {
       if (still.done) return; still.done = true;
       space.classList.remove("live"); space.classList.add("still");
