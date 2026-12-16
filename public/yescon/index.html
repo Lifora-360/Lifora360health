@@ -23,17 +23,26 @@
   header { text-align:center; margin-top:3vh; }
   header img { width:44px; height:auto; display:block; margin:0 auto; }
   .event { font-family:var(--display); font-style:italic; font-weight:500; color:var(--gold-ink); font-size:22px; line-height:1.25; letter-spacing:.01em; margin:12px auto 0; max-width:17ch; text-wrap:balance; }
-  h1 { font-family:var(--body); font-weight:400; color:var(--muted); font-size:15.5px; line-height:1.5; letter-spacing:.01em; text-align:center; margin:6px auto 8px; }
+  h1 { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(30px, 8.4vw, 40px); line-height:1.1; letter-spacing:-.01em; text-align:center; text-wrap:balance; margin:14px auto 10px; max-width:14ch; }
   /* Two "doors": each half of the screen is one brand, the whole half is the tap target. */
   main { width:100%; max-width:480px; flex:1; display:flex; flex-direction:column; }
   .door { position:relative; flex:1; display:flex; flex-direction:column; justify-content:center; padding:26px 4px 54px; }
   .door > .hit { position:absolute; inset:0; z-index:1; border-radius:6px; }
-  .door:active .cue::after, .door:focus-within .cue::after, .door:hover .cue::after { transform:scaleX(1); }
-  .name { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(48px, 15vw, 68px); line-height:.95; letter-spacing:-.015em; }
+  @media (hover:hover) { .door:hover .cue i { transform:translateX(3px); } }
+  .door:focus-within .cue { outline:2px solid var(--teal); outline-offset:3px; }
+  .name { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(48px, 15vw, 68px); line-height:.95; letter-spacing:-.015em; display:flex; align-items:center; gap:14px; }
+  .name img { width:clamp(44px, 13vw, 60px); height:auto; flex:none; }
   .what { color:var(--muted); font-size:16px; line-height:1.55; margin-top:12px; max-width:30ch; }
-  .cue { display:inline-block; position:relative; margin-top:18px; font-family:var(--display); font-style:italic; font-weight:500; font-size:22px; color:var(--gold-ink); padding-bottom:3px; }
-  .cue::after { content:""; position:absolute; left:0; right:0; bottom:0; height:1px; background:currentColor; transform:scaleX(.35); transform-origin:left; transition:transform .35s var(--ease); }
-  .site { position:absolute; left:4px; bottom:18px; z-index:2; font-size:13.5px; letter-spacing:.02em; color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:1px; }
+  /* The action: a full-width bar with a round arrow, so it reads as a button at a glance. */
+  .cue { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; margin-top:20px; padding:10px 10px 10px 22px;
+         border-radius:14px; background:var(--teal); color:var(--on-teal); font-family:var(--body); font-weight:500; font-size:17px; letter-spacing:.01em;
+         transition:transform .12s var(--ease), background .2s var(--ease); }
+  .rr .cue { background:#4A2E22; }
+  .rr .name { color:#4A2E22; }
+  .cue i { flex:none; width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.14); display:grid; place-items:center; transition:transform .25s var(--ease); }
+  .cue svg { width:18px; height:18px; }
+  .door:active .cue { transform:scale(.98); }
+  .site { position:absolute; left:4px; bottom:14px; z-index:2; font-size:13.5px; letter-spacing:.02em; color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:1px; }
   @media (hover:hover) { .site:hover { color:var(--teal); border-color:currentColor; } }
   .or { display:flex; align-items:center; gap:14px; color:var(--gold-ink); font-family:var(--display); font-style:italic; font-size:20px; }
   .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
@@ -56,24 +65,23 @@
 </head>
 <body>
   <header>
-    <img src="/assets/img/emblem-dark.png" alt="">
     <p class="event">Hey! Looks like you found our stall at YESCON.</p>
   </header>
   <h1>Who would you like to hear from?</h1>
   <main>
     <section class="door lifora">
       <a class="hit" id="lifora" href="#" aria-label="Talk to Lifora"></a>
-      <h2 class="name">Lifora</h2>
+      <h2 class="name"><img src="/assets/img/emblem-dark.png" alt="" width="64" height="64">Lifora</h2>
       <p class="what">Doctor-led care for sugar, weight, BP, thyroid, gut and sleep. A doctor and health coach stay with you, online.</p>
-      <p class="name-cue"><span class="cue">Talk to us</span></p>
+      <p class="cue"><span>Talk to Lifora</span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></p>
       <a class="site" href="https://lifora360health.com/" target="_blank" rel="noopener">lifora360health.com</a>
     </section>
     <div class="or" aria-hidden="true">or</div>
     <section class="door rr">
       <a class="hit" id="rr" href="#" aria-label="Contact RR Lifeora"></a>
-      <h2 class="name">RR Lifeora</h2>
+      <h2 class="name"><img src="/yescon/rr-logo.png" alt="" width="64" height="56">RR Lifeora</h2>
       <p class="what">Multispeciality hospital in Madurai. Health check-ups and on-site medical camps for your team.</p>
-      <p class="name-cue"><span class="cue">Leave your details</span></p>
+      <p class="cue"><span>Contact RR Lifeora</span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></p>
       <a class="site" href="https://www.rrlifeorahospitals.com/" target="_blank" rel="noopener">rrlifeorahospitals.com</a>
     </section>
   </main>
