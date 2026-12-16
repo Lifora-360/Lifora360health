@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YESCON'27 | Lifora and RR Lifeora</title>
+<meta name="description" content="Choose who you'd like to hear from: Lifora or RR Lifeora Multispeciality Hospital.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="/assets/img/icon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap">
+<style>
+  /* Stall chooser for YESCON'27. Edit the two form links in the script at the bottom. */
+  :root { --bg:#050505; --ink:#F3F1EC; --soft:#B9B4A8; --gold:#E9CF9E; --line:#26241F; --ease:cubic-bezier(.22,1,.36,1); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { background:var(--bg); color:var(--ink); }
+  body { font-family:'Jost',system-ui,sans-serif; font-weight:300; min-height:100svh; display:flex; flex-direction:column; align-items:center;
+         padding:max(28px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom)); }
+  header { text-align:center; margin-top:4vh; }
+  header img { width:56px; height:auto; }
+  header p { font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--gold); font-size:17px; margin-top:10px; }
+  h1 { font-family:'Cormorant Garamond',serif; font-weight:400; font-size:clamp(30px, 8vw, 44px); line-height:1.1; text-align:center; margin:26px auto 30px; max-width:16ch; }
+  main { width:100%; max-width:440px; display:grid; gap:14px; }
+  a.brand { display:block; text-decoration:none; color:inherit; border:1px solid var(--line); border-radius:18px; padding:24px 22px 22px;
+            background:#0B0B0A; transition:border-color .2s var(--ease), transform .1s var(--ease); }
+  a.brand:active { transform:scale(.985); }
+  a.brand:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+  @media (hover:hover) { a.brand:hover { border-color:#4A4335; } }
+  .name { font-family:'Cormorant Garamond',serif; font-weight:500; font-size:30px; line-height:1; display:flex; align-items:center; gap:12px; }
+  .name img { width:34px; height:auto; }
+  .what { color:var(--soft); font-size:15.5px; line-height:1.55; margin-top:10px; }
+  .go { display:inline-block; margin-top:18px; font-size:15px; font-weight:400; color:var(--bg); background:var(--ink); border-radius:999px; padding:11px 20px; }
+  .lifora .go { background:var(--gold); }
+  footer { margin-top:auto; padding-top:34px; color:#7D786E; font-size:13px; text-align:center; line-height:1.6; }
+  footer a { color:var(--soft); }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+  <header>
+    <img src="/assets/img/emblem-light.png" alt="">
+    <p>Welcome to our stall at YESCON'27</p>
+  </header>
+  <h1>Who would you like to hear from?</h1>
+  <main>
+    <a class="brand lifora" id="lifora" href="#">
+      <div class="name"><img src="/assets/img/emblem-light.png" alt="">Lifora</div>
+      <p class="what">Doctor-led care for sugar, weight, BP, thyroid, gut and sleep. A doctor and health coach stay with you, online.</p>
+      <span class="go">Talk to Lifora</span>
+    </a>
+    <a class="brand rr" id="rr" href="#">
+      <div class="name">RR Lifeora</div>
+      <p class="what">Multispeciality hospital. Leave your details and their team will get in touch.</p>
+      <span class="go">Contact RR Lifeora</span>
+    </a>
+  </main>
+  <footer>Your details go only to the team you choose.<br><a href="/privacy.html">Lifora privacy policy</a></footer>
+<script>
+  // The two links. Paste Lifora's Google Form link into LIFORA_FORM when it's ready;
+  // until then the Lifora button opens WhatsApp with a YESCON message.
+  const LIFORA_FORM = "";
+  const RR_FORM = "https://qrco.de/bh8PqR";
+  const WA = "https://wa.me/919788773639?text=" + encodeURIComponent("Hi Lifora, I met you at YESCON");
+  document.getElementById("lifora").href = LIFORA_FORM || WA;
+  document.getElementById("rr").href = RR_FORM;
+</script>
+</body>
+</html>
