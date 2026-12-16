@@ -21,7 +21,9 @@
   body { font-family:var(--body); font-weight:400; font-size:16px; line-height:1.6; min-height:100svh; display:flex; flex-direction:column; align-items:center;
          padding:max(28px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
   header { text-align:center; margin-top:3vh; }
-  header img { width:44px; height:auto; display:block; margin:0 auto; }
+  .pair { display:flex; align-items:center; justify-content:center; gap:18px; }
+  .pair img { height:44px; width:auto; }
+  .pair span { width:1px; height:34px; background:var(--line); }
   .event { font-family:var(--display); font-style:italic; font-weight:500; color:var(--gold-ink); font-size:22px; line-height:1.25; letter-spacing:.01em; margin:12px auto 0; max-width:17ch; text-wrap:balance; }
   h1 { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(30px, 8.4vw, 40px); line-height:1.1; letter-spacing:-.01em; text-align:center; text-wrap:balance; margin:14px auto 10px; max-width:14ch; }
   /* Two "doors": each half of the screen is one brand, the whole half is the tap target. */
@@ -65,6 +67,7 @@
 </head>
 <body>
   <header>
+    <div class="pair" aria-label="Lifora and RR Lifeora"><img src="/assets/img/emblem-dark.png" alt="Lifora" width="44" height="44"><span></span><img src="/yescon/rr-logo.png" alt="RR Lifeora" width="50" height="41"></div>
     <p class="event">Hey! Looks like you found our stall at YESCON.</p>
   </header>
   <h1>Who would you like to hear from?</h1>
