@@ -3,68 +3,179 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>YESCON'27 | Lifora and RR Lifeora</title>
-<meta name="description" content="Choose who you'd like to hear from: Lifora or RR Lifeora Multispeciality Hospital.">
+<title>YESCON | Lifora and RR Lifeora</title>
+<meta name="description" content="Choose who you'd like to hear from at YESCON: Lifora or RR Lifeora Multispeciality Hospital.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#050505">
+<meta name="theme-color" content="#F4F0EC">
 <link rel="icon" href="/assets/img/icon-32.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
-  /* Stall chooser for YESCON'27. Edit the two form links in the script at the bottom. */
-  :root { --bg:#050505; --ink:#F3F1EC; --soft:#B9B4A8; --gold:#E9CF9E; --line:#26241F; --ease:cubic-bezier(.22,1,.36,1); }
+  /* YESCON stall chooser. Isabelline page (the one planned site colour no other page uses),
+     the site's own type: Cormorant Garamond for display, Jost for text. Form links are in the script. */
+  :root { --paper:#F4F0EC; --card:#FBF9F6; --teal:#063F3C; --ink:#1E2E2C; --muted:#5A6764; --gold-ink:#8A5E12;
+          --line:#E1D9CC; --on-teal:#F6EFE5; --ease:cubic-bezier(.22,1,.36,1);
+          --drape-lit:#F8F5F0; --drape-shade:#CDBFAC;
+          --display:"Cormorant Garamond", Georgia, serif; --body:"Jost", "Avenir Next", system-ui, sans-serif; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  html, body { background:var(--bg); color:var(--ink); }
-  body { font-family:'Jost',system-ui,sans-serif; font-weight:300; min-height:100svh; display:flex; flex-direction:column; align-items:center;
-         padding:max(28px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom)); }
-  header { text-align:center; margin-top:4vh; }
-  header img { width:56px; height:auto; }
-  header p { font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--gold); font-size:17px; margin-top:10px; }
-  h1 { font-family:'Cormorant Garamond',serif; font-weight:400; font-size:clamp(30px, 8vw, 44px); line-height:1.1; text-align:center; margin:26px auto 30px; max-width:16ch; }
-  main { width:100%; max-width:440px; display:grid; gap:14px; }
-  a.brand { display:block; text-decoration:none; color:inherit; border:1px solid var(--line); border-radius:18px; padding:24px 22px 22px;
-            background:#0B0B0A; transition:border-color .2s var(--ease), transform .1s var(--ease); }
-  a.brand:active { transform:scale(.985); }
-  a.brand:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
-  @media (hover:hover) { a.brand:hover { border-color:#4A4335; } }
-  .name { font-family:'Cormorant Garamond',serif; font-weight:500; font-size:30px; line-height:1; display:flex; align-items:center; gap:12px; }
-  .name img { width:34px; height:auto; }
-  .what { color:var(--soft); font-size:15.5px; line-height:1.55; margin-top:10px; }
-  .go { display:inline-block; margin-top:18px; font-size:15px; font-weight:400; color:var(--bg); background:var(--ink); border-radius:999px; padding:11px 20px; }
-  .lifora .go { background:var(--gold); }
-  footer { margin-top:auto; padding-top:34px; color:#7D786E; font-size:13px; text-align:center; line-height:1.6; }
-  footer a { color:var(--soft); }
+  html { -webkit-text-size-adjust:100%; }
+  html, body { background:var(--paper); color:var(--ink); }
+  body { font-family:var(--body); font-weight:400; font-size:16px; line-height:1.6; min-height:100svh; display:flex; flex-direction:column; align-items:center;
+         padding:max(28px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
+  header { text-align:center; margin-top:3vh; }
+  .pair { display:flex; align-items:center; justify-content:center; gap:18px; }
+  .pair img { height:44px; width:auto; }
+  .pair span { width:1px; height:34px; background:var(--line); }
+  .event { font-family:var(--display); font-style:italic; font-weight:500; color:var(--gold-ink); font-size:22px; line-height:1.25; letter-spacing:.01em; margin:14px auto 0; white-space:nowrap; }
+  h1 { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(30px, 8.4vw, 40px); line-height:1.1; letter-spacing:-.01em; text-align:center; text-wrap:balance; margin:14px auto 10px; white-space:nowrap; }
+  /* The curtain sits behind everything; the page colour shows until it loads. */
+  #drape { position:fixed; inset:0; width:100%; height:100%; z-index:0; opacity:0; transition:opacity .7s ease-out; pointer-events:none; }
+  header, h1, main, footer { position:relative; z-index:1; transition:opacity .3s var(--ease); }
+  /* Behind the curtain: the chosen brand, revealed when the curtain parts. */
+  .reveal { position:fixed; inset:0; z-index:0; display:grid; place-items:center; align-content:center; gap:16px; background:var(--reveal, var(--teal));
+            color:#F6EFE5; font-family:var(--display); font-weight:500; font-size:clamp(44px, 13vw, 72px); opacity:0; pointer-events:none; }
+  .reveal img { width:112px; height:112px; object-fit:contain; padding:18px; border-radius:50%; background:#F6EFE5; }
+  body.parting .reveal { opacity:1; }
+  body.parting header, body.parting h1, body.parting main, body.parting footer { opacity:0; pointer-events:none; }
+  /* Two "doors": each half of the screen is one brand, the whole half is the tap target. */
+  main { width:100%; max-width:480px; flex:1; display:flex; flex-direction:column; }
+  .door { position:relative; flex:1; display:flex; flex-direction:column; justify-content:center; padding:26px 4px 54px; }
+  .door > .hit { position:absolute; inset:0; z-index:1; border-radius:6px; }
+  @media (hover:hover) { .door:hover .cue:not(.going) i { transform:translate(4px,-50%); } }
+  .door:has(.hit:focus-visible) .cue { outline:2px solid var(--teal); outline-offset:3px; }
+  .name { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(48px, 15vw, 68px); line-height:.95; letter-spacing:-.015em; display:flex; align-items:center; gap:14px; }
+  .name img { width:clamp(44px, 13vw, 60px); height:auto; flex:none; }
+  .what { color:var(--muted); font-size:16px; line-height:1.55; margin-top:12px; max-width:30ch; }
+  /* The action: a full-width bar with a round arrow, so it reads as a button at a glance. */
+  .cue { position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%; min-height:60px; margin-top:20px; padding:10px 22px 10px 66px;
+         border-radius:14px; background:var(--teal); color:var(--on-teal); font-family:var(--body); font-weight:500; font-size:17px; letter-spacing:.01em;
+         transition:transform .12s var(--ease), background .2s var(--ease); }
+  .rr .cue { background:#59132B; }
+  .rr .name { color:#59132B; }
+  /* The arrow starts on the left and slides across to the right when tapped, then the form opens. */
+  .cue i { position:absolute; left:10px; top:50%; transform:translate(0,-50%); width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.16);
+           display:grid; place-items:center; transition:transform .45s var(--ease), background .3s var(--ease); }
+  .cue span { transition:opacity .25s var(--ease); }
+  .cue.going span { opacity:0; }
+  .cue.going i { background:rgba(255,255,255,.3); }
+  .cue svg { width:18px; height:18px; }
+  .door:active .cue { transform:scale(.98); }
+  .site { position:absolute; left:4px; bottom:14px; z-index:2; font-size:13.5px; letter-spacing:.02em; color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:1px; }
+  @media (hover:hover) { .site:hover { color:var(--teal); border-color:currentColor; } }
+  .or { display:flex; align-items:center; gap:14px; color:var(--gold-ink); font-family:var(--display); font-style:italic; font-size:20px; }
+  .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
+  a:focus-visible, button:focus-visible { outline:2px solid var(--teal); outline-offset:3px; border-radius:8px; }
+  footer { margin-top:auto; padding-top:34px; color:var(--muted); font-size:13.5px; text-align:center; line-height:1.7; }
+  footer a { color:var(--teal); }
+  /* In-page form sheet: the chosen brand's Google Form opens here, no leaving the page */
+  .sheet { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; background:var(--paper);
+           transform:translateY(100%); visibility:hidden; transition:transform .35s var(--ease), visibility 0s linear .35s; }
+  .sheet.open { transform:none; visibility:visible; transition:transform .35s var(--ease); }
+  .bar { display:flex; align-items:center; gap:14px; padding:max(12px, env(safe-area-inset-top)) 16px 12px; border-bottom:1px solid var(--line); }
+  .bar button { font:inherit; font-size:15px; font-weight:500; color:var(--teal); background:var(--card); border:1px solid var(--line); border-radius:999px; padding:8px 18px; cursor:pointer; }
+  .bar span { font-family:var(--display); font-weight:500; color:var(--teal); font-size:24px; }
+  .sheet iframe { flex:1; width:100%; border:0; background:#fff; }
+  .sheet .alt { padding:10px 16px max(12px, env(safe-area-inset-bottom)); font-size:14.5px; color:var(--muted); text-align:center; border-top:1px solid var(--line); }
+  .sheet .alt a { color:var(--teal); font-weight:500; }
+  .sheet .alt[hidden] { display:none; }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
 <body>
+  <div class="reveal" id="reveal" aria-hidden="true"><img id="reveal-logo" src="" alt=""><span id="reveal-name"></span></div>
+  <canvas id="drape" aria-hidden="true" data-wind="0.7" data-pleat="30"></canvas>
   <header>
-    <img src="/assets/img/emblem-light.png" alt="">
-    <p>Welcome to our stall at YESCON'27</p>
+    <div class="pair" aria-label="Lifora and RR Lifeora"><img src="/assets/img/emblem-dark.png" alt="Lifora" width="44" height="44"><span></span><img src="/yescon/rr-logo.png" alt="RR Lifeora" width="50" height="41"></div>
+    <p class="event">Hey! Looks like you found<br>our stall at YESCON.</p>
   </header>
-  <h1>Who would you like to hear from?</h1>
+  <h1>Who would you like<br>to hear from?</h1>
   <main>
-    <a class="brand lifora" id="lifora" href="#">
-      <div class="name"><img src="/assets/img/emblem-light.png" alt="">Lifora</div>
+    <section class="door lifora">
+      <a class="hit" id="lifora" href="#" aria-label="Talk to Lifora"></a>
+      <h2 class="name"><img src="/assets/img/emblem-dark.png" alt="" width="64" height="64">Lifora</h2>
       <p class="what">Doctor-led care for sugar, weight, BP, thyroid, gut and sleep. A doctor and health coach stay with you, online.</p>
-      <span class="go">Talk to Lifora</span>
-    </a>
-    <a class="brand rr" id="rr" href="#">
-      <div class="name">RR Lifeora</div>
-      <p class="what">Multispeciality hospital. Leave your details and their team will get in touch.</p>
-      <span class="go">Contact RR Lifeora</span>
-    </a>
+      <p class="cue"><span>Talk to Lifora</span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></p>
+      <a class="site" href="https://lifora360health.com/" target="_blank" rel="noopener">lifora360health.com</a>
+    </section>
+    <div class="or" aria-hidden="true">or</div>
+    <section class="door rr">
+      <a class="hit" id="rr" href="#" aria-label="Contact RR Lifeora"></a>
+      <h2 class="name"><img src="/yescon/rr-logo.png" alt="" width="64" height="56">RR Lifeora</h2>
+      <p class="what">Multispeciality hospital in Madurai. Health check-ups and on-site medical camps for your team.</p>
+      <p class="cue"><span>Contact RR Lifeora</span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></p>
+      <a class="site" href="https://www.rrlifeorahospitals.com/" target="_blank" rel="noopener">rrlifeorahospitals.com</a>
+    </section>
   </main>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="bar"><button type="button" id="back">Back</button><span id="sheet-title"></span></div>
+    <iframe id="form" title="Enquiry form" loading="lazy"></iframe>
+    <p class="alt" id="alt" hidden>Prefer chatting? <a id="alt-wa" href="#">Message Lifora on WhatsApp</a></p>
+  </section>
   <footer>Your details go only to the team you choose.<br><a href="/privacy.html">Lifora privacy policy</a></footer>
 <script>
-  // The two links. Paste Lifora's Google Form link into LIFORA_FORM when it's ready;
-  // until then the Lifora button opens WhatsApp with a YESCON message.
-  const LIFORA_FORM = "";
+  // The two forms. Paste each Google Form's own link (docs.google.com/forms/...) here:
+  // a Google Form opens inside this page; any other link opens normally.
+  // While LIFORA_FORM is empty the Lifora button opens WhatsApp with a YESCON message.
+  const LIFORA_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSfCGdVsRfFxp-phTwJWxYhMK1mDiusPUF8aqcxGUbRFKU5G2Q/viewform";
   const RR_FORM = "https://qrco.de/bh8PqR";
   const WA = "https://wa.me/919788773639?text=" + encodeURIComponent("Hi Lifora, I met you at YESCON");
-  document.getElementById("lifora").href = LIFORA_FORM || WA;
-  document.getElementById("rr").href = RR_FORM;
+
+  const sheet = document.getElementById("sheet"), frame = document.getElementById("form");
+  const embeddable = u => /^https:\/\/docs\.google\.com\/forms\//.test(u);
+  const embedUrl = u => { const x = new URL(u); x.searchParams.set("embedded", "true"); return x.href; };
+  let opener = null;
+
+  function openSheet(title, url, showWa, from) {
+    opener = from;
+    document.getElementById("sheet-title").textContent = title;
+    document.getElementById("alt").hidden = !showWa;
+    if (frame.dataset.src !== url) { frame.src = embedUrl(url); frame.dataset.src = url; }
+    sheet.classList.add("open");
+    history.pushState({ sheet: 1 }, "");
+    document.getElementById("back").focus();
+  }
+  function closeSheet() { sheet.classList.remove("open"); resetCues(); if (opener) opener.focus(); }
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  function slide(cue, done) {
+    // Move the arrow from the left end of the bar to the right end, then carry on.
+    if (still.matches) return done();
+    const i = cue.querySelector("i"), dx = cue.clientWidth - i.offsetWidth - 20;
+    cue.classList.add("going");
+    i.style.transform = `translate(${dx}px,-50%)`;
+    setTimeout(done, 480);
+  }
+  // After the arrow: fade the page, part the curtain to show the chosen brand, then go.
+  const BRAND = { lifora: ["#063F3C", "/assets/img/emblem-dark.png"], rr: ["#59132B", "/yescon/rr-logo.png"] };
+  function part(id, title, go) {
+    if (still.matches || !window.drapeOpen) return go();
+    const [colour, logo] = BRAND[id];
+    document.body.style.setProperty("--reveal", colour);
+    document.getElementById("reveal-logo").src = logo;
+    document.getElementById("reveal-name").textContent = title;
+    document.body.classList.add("parting");
+    setTimeout(() => window.drapeOpen(go), 250);
+  }
+  function unpart() { if (document.body.classList.contains("parting")) { document.body.classList.remove("parting"); window.drapeReset && window.drapeReset(); } }
+  function resetCues() { unpart(); document.querySelectorAll(".cue").forEach(c => { c.classList.remove("going"); c.querySelector("i").style.transform = ""; }); }
+  window.addEventListener("pageshow", resetCues);
+
+  function wire(id, title, form, fallback, showWa) {
+    const a = document.getElementById(id), url = form || fallback, cue = a.parentElement.querySelector(".cue");
+    a.href = url;
+    a.addEventListener("click", e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      slide(cue, () => part(id, title, () => embeddable(url) ? openSheet(title, url, showWa, a) : (location.href = url)));
+    });
+  }
+  wire("lifora", "Lifora", LIFORA_FORM, WA, true);
+  wire("rr", "RR Lifeora", RR_FORM, "", false);
+  document.getElementById("alt-wa").href = WA;
+
+  document.getElementById("back").addEventListener("click", () => history.back());
+  window.addEventListener("popstate", () => { if (sheet.classList.contains("open")) closeSheet(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet.classList.contains("open")) history.back(); });
 </script>
+<script src="/yescon/drape.js" defer></script>
 </body>
 </html>
