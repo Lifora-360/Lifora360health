@@ -25,11 +25,17 @@
   .pair { display:flex; align-items:center; justify-content:center; gap:18px; }
   .pair img { height:44px; width:auto; }
   .pair span { width:1px; height:34px; background:var(--line); }
-  .event { font-family:var(--display); font-style:italic; font-weight:500; color:var(--gold-ink); font-size:22px; line-height:1.25; letter-spacing:.01em; margin:12px auto 0; max-width:17ch; text-wrap:balance; }
-  h1 { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(30px, 8.4vw, 40px); line-height:1.1; letter-spacing:-.01em; text-align:center; text-wrap:balance; margin:14px auto 10px; max-width:14ch; }
+  .event { font-family:var(--display); font-style:italic; font-weight:500; color:var(--gold-ink); font-size:22px; line-height:1.25; letter-spacing:.01em; margin:14px auto 0; white-space:nowrap; }
+  h1 { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(30px, 8.4vw, 40px); line-height:1.1; letter-spacing:-.01em; text-align:center; text-wrap:balance; margin:14px auto 10px; white-space:nowrap; }
   /* The curtain sits behind everything; the page colour shows until it loads. */
   #drape { position:fixed; inset:0; width:100%; height:100%; z-index:0; opacity:0; transition:opacity .7s ease-out; pointer-events:none; }
-  header, h1, main, footer { position:relative; z-index:1; }
+  header, h1, main, footer { position:relative; z-index:1; transition:opacity .3s var(--ease); }
+  /* Behind the curtain: the chosen brand, revealed when the curtain parts. */
+  .reveal { position:fixed; inset:0; z-index:0; display:grid; place-items:center; align-content:center; gap:16px; background:var(--reveal, var(--teal));
+            color:#F6EFE5; font-family:var(--display); font-weight:500; font-size:clamp(44px, 13vw, 72px); opacity:0; pointer-events:none; }
+  .reveal img { width:112px; height:112px; object-fit:contain; padding:18px; border-radius:50%; background:#F6EFE5; }
+  body.parting .reveal { opacity:1; }
+  body.parting header, body.parting h1, body.parting main, body.parting footer { opacity:0; pointer-events:none; }
   /* Two "doors": each half of the screen is one brand, the whole half is the tap target. */
   main { width:100%; max-width:480px; flex:1; display:flex; flex-direction:column; }
   .door { position:relative; flex:1; display:flex; flex-direction:column; justify-content:center; padding:26px 4px 54px; }
@@ -43,8 +49,8 @@
   .cue { position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%; min-height:60px; margin-top:20px; padding:10px 22px 10px 66px;
          border-radius:14px; background:var(--teal); color:var(--on-teal); font-family:var(--body); font-weight:500; font-size:17px; letter-spacing:.01em;
          transition:transform .12s var(--ease), background .2s var(--ease); }
-  .rr .cue { background:#4A2E22; }
-  .rr .name { color:#4A2E22; }
+  .rr .cue { background:#59132B; }
+  .rr .name { color:#59132B; }
   /* The arrow starts on the left and slides across to the right when tapped, then the form opens. */
   .cue i { position:absolute; left:10px; top:50%; transform:translate(0,-50%); width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.16);
            display:grid; place-items:center; transition:transform .45s var(--ease), background .3s var(--ease); }
@@ -75,12 +81,13 @@
 </style>
 </head>
 <body>
+  <div class="reveal" id="reveal" aria-hidden="true"><img id="reveal-logo" src="" alt=""><span id="reveal-name"></span></div>
   <canvas id="drape" aria-hidden="true" data-wind="0.7" data-pleat="30"></canvas>
   <header>
     <div class="pair" aria-label="Lifora and RR Lifeora"><img src="/assets/img/emblem-dark.png" alt="Lifora" width="44" height="44"><span></span><img src="/yescon/rr-logo.png" alt="RR Lifeora" width="50" height="41"></div>
-    <p class="event">Hey! Looks like you found our stall at YESCON.</p>
+    <p class="event">Hey! Looks like you found<br>our stall at YESCON.</p>
   </header>
-  <h1>Who would you like to hear from?</h1>
+  <h1>Who would you like<br>to hear from?</h1>
   <main>
     <section class="door lifora">
       <a class="hit" id="lifora" href="#" aria-label="Talk to Lifora"></a>
@@ -137,7 +144,19 @@
     i.style.transform = `translate(${dx}px,-50%)`;
     setTimeout(done, 480);
   }
-  function resetCues() { document.querySelectorAll(".cue").forEach(c => { c.classList.remove("going"); c.querySelector("i").style.transform = ""; }); }
+  // After the arrow: fade the page, part the curtain to show the chosen brand, then go.
+  const BRAND = { lifora: ["#063F3C", "/assets/img/emblem-dark.png"], rr: ["#59132B", "/yescon/rr-logo.png"] };
+  function part(id, title, go) {
+    if (still.matches || !window.drapeOpen) return go();
+    const [colour, logo] = BRAND[id];
+    document.body.style.setProperty("--reveal", colour);
+    document.getElementById("reveal-logo").src = logo;
+    document.getElementById("reveal-name").textContent = title;
+    document.body.classList.add("parting");
+    setTimeout(() => window.drapeOpen(go), 250);
+  }
+  function unpart() { if (document.body.classList.contains("parting")) { document.body.classList.remove("parting"); window.drapeReset && window.drapeReset(); } }
+  function resetCues() { unpart(); document.querySelectorAll(".cue").forEach(c => { c.classList.remove("going"); c.querySelector("i").style.transform = ""; }); }
   window.addEventListener("pageshow", resetCues);
 
   function wire(id, title, form, fallback, showWa) {
@@ -146,7 +165,7 @@
     a.addEventListener("click", e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      slide(cue, () => embeddable(url) ? openSheet(title, url, showWa, a) : (location.href = url));
+      slide(cue, () => part(id, title, () => embeddable(url) ? openSheet(title, url, showWa, a) : (location.href = url)));
     });
   }
   wire("lifora", "Lifora", LIFORA_FORM, WA, true);

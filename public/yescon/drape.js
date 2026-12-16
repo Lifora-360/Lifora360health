@@ -276,18 +276,20 @@ function createRenderer(gl) {
     uFocal: gl.getUniformLocation(program, "uFocal"),
     uLit: gl.getUniformLocation(program, "uLit"),
     uShade: gl.getUniformLocation(program, "uShade"),
-    setMesh(cols, rows) {
+    setMesh(cols, rows, split = -1) {
+      // split: leave out the strip between column split and split+1 (the curtain's opening).
       const indices = new Uint16Array((cols - 1) * (rows - 1) * 6);
       let o = 0;
       for (let j = 0; j < rows - 1; j++) {
         for (let i = 0; i < cols - 1; i++) {
+          if (i === split) continue;
           const a = j * cols + i;
           indices.set([a, a + 1, a + cols, a + 1, a + cols + 1, a + cols], o);
           o += 6;
         }
       }
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-      return indices.length;
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices.subarray(0, o), gl.STATIC_DRAW);
+      return o;
     },
     destroy() {
       gl.deleteBuffer(vertexBuffer);
@@ -324,6 +326,7 @@ function toRgb(color, probe) {
   const forces = { time: 0, wind: reduceMotion ? 0 : wind, hand: { x: 0, y: 0, vx: 0, vy: 0, on: false }, grab: null };
   let width = 0, height = 0, cloth = null, vertices = new Float32Array(0), indexCount = 0;
   let raf = 0, last = 0, carry = 0, quiet = 0, visible = true;
+  let opening = null; // { t0, from: Float32Array, to: Float32Array, done }
 
   gl.uniform3fv(renderer.uLit, toRgb(css.getPropertyValue("--drape-lit").trim() || "#F7F3EE", probe));
   gl.uniform3fv(renderer.uShade, toRgb(css.getPropertyValue("--drape-shade").trim() || "#CFC5B6", probe));
@@ -356,14 +359,53 @@ function toRgb(color, probe) {
     carry += last ? Math.min((now - last) / 1000, 0.1) : STEP;
     last = now;
     let moved = 0, steps = 0;
+    if (opening) stepOpening(now);
     while (carry >= STEP && steps < 3) { forces.time += STEP; moved = integrate(cloth, forces); relax(cloth, forces.grab); carry -= STEP; steps++; }
     carry = Math.min(carry, STEP);
     forces.hand.vx *= 0.8; forces.hand.vy *= 0.8;
     draw();
     quiet = moved < REST ? quiet + 1 : 0;
-    if (forces.wind > 0 || forces.hand.on || forces.grab || quiet < 30) raf = requestAnimationFrame(frame);
+    if (opening || forces.wind > 0 || forces.hand.on || forces.grab || quiet < 30) raf = requestAnimationFrame(frame);
   };
   const start = () => { if (!raf && visible && !reduceMotion) { last = 0; quiet = 0; raf = requestAnimationFrame(frame); } };
+
+  // Part the curtain down the middle like stage drapes: cut the cloth at the
+  // centre and slide each half's rod pins out to its edge, then call done.
+  const OPEN_MS = 1100;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  function stepOpening(now) {
+    const o = opening, t = Math.min((now - o.t0) / OPEN_MS, 1), e = ease(t);
+    for (let i = 0; i < cloth.cols; i++) cloth.pins[i * 3] = o.from[i] + (o.to[i] - o.from[i]) * e;
+    // Gather the fabric sideways as it draws back, so each half bunches into folds at its edge.
+    for (const l of o.across) cloth.lengths[l] = o.len[l] * (1 - 0.6 * e);
+    // Each column follows its rod pin sideways (a tie-back), so the whole half draws aside, not just the top.
+    const { pos, cols, rows, pins } = cloth, k = 0.16 * e;
+    for (let j = 1; j < rows; j++) {
+      for (let i = 0; i < cols; i++) { const q = (j * cols + i) * 3; pos[q] += (pins[i * 3] - pos[q]) * k; }
+    }
+    if (t >= 1 && !o.fired) { o.fired = true; setTimeout(o.done, 60); }
+  }
+  window.drapeOpen = (done) => {
+    if (!cloth || reduceMotion || !visible) return done();
+    const { cols, rows, links, stiffness, pins, rest } = cloth, mid = Math.ceil(cols / 2);
+    indexCount = renderer.setMesh(cols, rows, mid - 1);
+    for (let l = 0; l < stiffness.length; l++) {
+      const ia = links[l * 2] % cols, ib = links[l * 2 + 1] % cols;
+      if (Math.min(ia, ib) < mid && Math.max(ia, ib) >= mid) stiffness[l] = 0;
+    }
+    const from = new Float32Array(cols), to = new Float32Array(cols), bunch = rest * 0.16;
+    for (let i = 0; i < cols; i++) {
+      from[i] = pins[i * 3];
+      to[i] = i < mid ? -rest + i * bunch : width + rest - (cols - 1 - i) * bunch;
+    }
+    const across = [];
+    for (let l = 0; l < stiffness.length; l++) {
+      if (Math.floor(links[l * 2] / cols) === Math.floor(links[l * 2 + 1] / cols)) across.push(l);
+    }
+    opening = { t0: performance.now(), from, to, done, fired: false, across, len: cloth.lengths.slice() };
+    start();
+  };
+  window.drapeReset = () => { opening = null; build(); start(); };
 
   gl.clearColor(0, 0, 0, 0);
   build();
