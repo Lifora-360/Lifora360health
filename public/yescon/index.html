@@ -21,23 +21,23 @@
   body { font-family:var(--body); font-weight:400; font-size:16px; line-height:1.6; min-height:100svh; display:flex; flex-direction:column; align-items:center;
          padding:max(28px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
   header { text-align:center; margin-top:3vh; }
-  header img { width:52px; height:auto; display:block; margin:0 auto; }
-  .event { font-family:var(--display); font-style:italic; font-weight:500; color:var(--gold-ink); font-size:20px; letter-spacing:.01em; margin-top:12px; }
-  h1 { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(34px, 9vw, 48px); line-height:1.05; letter-spacing:-.01em;
-       text-align:center; text-wrap:balance; margin:18px auto 30px; max-width:13ch; }
-  main { width:100%; max-width:440px; display:grid; gap:16px; }
-  .brand { background:var(--card); border:1px solid var(--line); border-radius:22px; padding:26px 24px 20px; }
-  .name { font-family:var(--display); font-weight:500; color:var(--teal); font-size:34px; line-height:1; display:flex; align-items:center; gap:12px; }
-  .name img { width:32px; height:auto; }
-  .what { color:var(--muted); font-size:16px; line-height:1.6; margin-top:12px; max-width:34ch; }
-  .actions { display:flex; flex-direction:column; align-items:flex-start; gap:14px; margin-top:20px; }
-  .go { display:inline-block; text-decoration:none; font-family:var(--body); font-size:15px; font-weight:500; letter-spacing:.01em;
-        color:var(--on-teal); background:var(--teal); border-radius:999px; padding:12px 22px; transition:transform .1s var(--ease), background .2s var(--ease); }
-  .rr .go { background:var(--ink); }
-  .go:active { transform:scale(.97); }
-  .site { font-size:14.5px; color:var(--muted); text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:4px; }
-  @media (hover:hover) { .go:hover { background:#0B5550; } .rr .go:hover { background:#000; } .site:hover { color:var(--teal); text-decoration-color:currentColor; } }
-  a:focus-visible, button:focus-visible { outline:2px solid var(--teal); outline-offset:3px; border-radius:999px; }
+  header img { width:44px; height:auto; display:block; margin:0 auto; }
+  .event { font-family:var(--display); font-style:italic; font-weight:500; color:var(--gold-ink); font-size:22px; line-height:1.25; letter-spacing:.01em; margin:12px auto 0; max-width:17ch; text-wrap:balance; }
+  h1 { font-family:var(--body); font-weight:400; color:var(--muted); font-size:15.5px; line-height:1.5; letter-spacing:.01em; text-align:center; margin:6px auto 8px; }
+  /* Two "doors": each half of the screen is one brand, the whole half is the tap target. */
+  main { width:100%; max-width:480px; flex:1; display:flex; flex-direction:column; }
+  .door { position:relative; flex:1; display:flex; flex-direction:column; justify-content:center; padding:26px 4px 54px; }
+  .door > .hit { position:absolute; inset:0; z-index:1; border-radius:6px; }
+  .door:active .cue::after, .door:focus-within .cue::after, .door:hover .cue::after { transform:scaleX(1); }
+  .name { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(48px, 15vw, 68px); line-height:.95; letter-spacing:-.015em; }
+  .what { color:var(--muted); font-size:16px; line-height:1.55; margin-top:12px; max-width:30ch; }
+  .cue { display:inline-block; position:relative; margin-top:18px; font-family:var(--display); font-style:italic; font-weight:500; font-size:22px; color:var(--gold-ink); padding-bottom:3px; }
+  .cue::after { content:""; position:absolute; left:0; right:0; bottom:0; height:1px; background:currentColor; transform:scaleX(.35); transform-origin:left; transition:transform .35s var(--ease); }
+  .site { position:absolute; left:4px; bottom:18px; z-index:2; font-size:13.5px; letter-spacing:.02em; color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:1px; }
+  @media (hover:hover) { .site:hover { color:var(--teal); border-color:currentColor; } }
+  .or { display:flex; align-items:center; gap:14px; color:var(--gold-ink); font-family:var(--display); font-style:italic; font-size:20px; }
+  .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
+  a:focus-visible, button:focus-visible { outline:2px solid var(--teal); outline-offset:3px; border-radius:8px; }
   footer { margin-top:auto; padding-top:34px; color:var(--muted); font-size:13.5px; text-align:center; line-height:1.7; }
   footer a { color:var(--teal); }
   /* In-page form sheet: the chosen brand's Google Form opens here, no leaving the page */
@@ -57,26 +57,25 @@
 <body>
   <header>
     <img src="/assets/img/emblem-dark.png" alt="">
-    <p class="event">Welcome to YESCON</p>
+    <p class="event">Hey! Looks like you found our stall at YESCON.</p>
   </header>
   <h1>Who would you like to hear from?</h1>
   <main>
-    <article class="brand lifora">
-      <div class="name"><img src="/assets/img/emblem-dark.png" alt="">Lifora</div>
+    <section class="door lifora">
+      <a class="hit" id="lifora" href="#" aria-label="Talk to Lifora"></a>
+      <h2 class="name">Lifora</h2>
       <p class="what">Doctor-led care for sugar, weight, BP, thyroid, gut and sleep. A doctor and health coach stay with you, online.</p>
-      <div class="actions">
-        <a class="go" id="lifora" href="#">Talk to Lifora</a>
-        <a class="site" id="lifora-site" href="https://lifora360health.com/" target="_blank" rel="noopener">Visit lifora360health.com</a>
-      </div>
-    </article>
-    <article class="brand rr">
-      <div class="name">RR Lifeora</div>
+      <p class="name-cue"><span class="cue">Talk to us</span></p>
+      <a class="site" href="https://lifora360health.com/" target="_blank" rel="noopener">lifora360health.com</a>
+    </section>
+    <div class="or" aria-hidden="true">or</div>
+    <section class="door rr">
+      <a class="hit" id="rr" href="#" aria-label="Contact RR Lifeora"></a>
+      <h2 class="name">RR Lifeora</h2>
       <p class="what">Multispeciality hospital in Madurai. Health check-ups and on-site medical camps for your team.</p>
-      <div class="actions">
-        <a class="go" id="rr" href="#">Contact RR Lifeora</a>
-        <a class="site" id="rr-site" href="https://www.rrlifeorahospitals.com/" target="_blank" rel="noopener">Visit rrlifeorahospitals.com</a>
-      </div>
-    </article>
+      <p class="name-cue"><span class="cue">Leave your details</span></p>
+      <a class="site" href="https://www.rrlifeorahospitals.com/" target="_blank" rel="noopener">rrlifeorahospitals.com</a>
+    </section>
   </main>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="bar"><button type="button" id="back">Back</button><span id="sheet-title"></span></div>
