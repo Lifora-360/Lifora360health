@@ -30,18 +30,23 @@
   main { width:100%; max-width:480px; flex:1; display:flex; flex-direction:column; }
   .door { position:relative; flex:1; display:flex; flex-direction:column; justify-content:center; padding:26px 4px 54px; }
   .door > .hit { position:absolute; inset:0; z-index:1; border-radius:6px; }
-  @media (hover:hover) { .door:hover .cue i { transform:translateX(3px); } }
-  .door:focus-within .cue { outline:2px solid var(--teal); outline-offset:3px; }
+  @media (hover:hover) { .door:hover .cue:not(.going) i { transform:translate(4px,-50%); } }
+  .door:has(.hit:focus-visible) .cue { outline:2px solid var(--teal); outline-offset:3px; }
   .name { font-family:var(--display); font-weight:500; color:var(--teal); font-size:clamp(48px, 15vw, 68px); line-height:.95; letter-spacing:-.015em; display:flex; align-items:center; gap:14px; }
   .name img { width:clamp(44px, 13vw, 60px); height:auto; flex:none; }
   .what { color:var(--muted); font-size:16px; line-height:1.55; margin-top:12px; max-width:30ch; }
   /* The action: a full-width bar with a round arrow, so it reads as a button at a glance. */
-  .cue { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; margin-top:20px; padding:10px 10px 10px 22px;
+  .cue { position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%; min-height:60px; margin-top:20px; padding:10px 22px 10px 66px;
          border-radius:14px; background:var(--teal); color:var(--on-teal); font-family:var(--body); font-weight:500; font-size:17px; letter-spacing:.01em;
          transition:transform .12s var(--ease), background .2s var(--ease); }
   .rr .cue { background:#4A2E22; }
   .rr .name { color:#4A2E22; }
-  .cue i { flex:none; width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.14); display:grid; place-items:center; transition:transform .25s var(--ease); }
+  /* The arrow starts on the left and slides across to the right when tapped, then the form opens. */
+  .cue i { position:absolute; left:10px; top:50%; transform:translate(0,-50%); width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.16);
+           display:grid; place-items:center; transition:transform .45s var(--ease), background .3s var(--ease); }
+  .cue span { transition:opacity .25s var(--ease); }
+  .cue.going span { opacity:0; }
+  .cue.going i { background:rgba(255,255,255,.3); }
   .cue svg { width:18px; height:18px; }
   .door:active .cue { transform:scale(.98); }
   .site { position:absolute; left:4px; bottom:14px; z-index:2; font-size:13.5px; letter-spacing:.02em; color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:1px; }
@@ -116,12 +121,28 @@
     history.pushState({ sheet: 1 }, "");
     document.getElementById("back").focus();
   }
-  function closeSheet() { sheet.classList.remove("open"); if (opener) opener.focus(); }
+  function closeSheet() { sheet.classList.remove("open"); resetCues(); if (opener) opener.focus(); }
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  function slide(cue, done) {
+    // Move the arrow from the left end of the bar to the right end, then carry on.
+    if (still.matches) return done();
+    const i = cue.querySelector("i"), dx = cue.clientWidth - i.offsetWidth - 20;
+    cue.classList.add("going");
+    i.style.transform = `translate(${dx}px,-50%)`;
+    setTimeout(done, 480);
+  }
+  function resetCues() { document.querySelectorAll(".cue").forEach(c => { c.classList.remove("going"); c.querySelector("i").style.transform = ""; }); }
+  window.addEventListener("pageshow", resetCues);
 
   function wire(id, title, form, fallback, showWa) {
-    const a = document.getElementById(id), url = form || fallback;
+    const a = document.getElementById(id), url = form || fallback, cue = a.parentElement.querySelector(".cue");
     a.href = url;
-    if (embeddable(url)) a.addEventListener("click", e => { e.preventDefault(); openSheet(title, url, showWa, a); });
+    a.addEventListener("click", e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      slide(cue, () => embeddable(url) ? openSheet(title, url, showWa, a) : (location.href = url));
+    });
   }
   wire("lifora", "Lifora", LIFORA_FORM, WA, true);
   wire("rr", "RR Lifeora", RR_FORM, "", false);
