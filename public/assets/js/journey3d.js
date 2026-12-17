@@ -1,8 +1,11 @@
 /* Lifora journey page: Doc's own journey drawing, stood upright and built in 3D.
-   Scrolling carries the camera down one line: everyday life tangles together at the top, gathers into a
-   first step, the path winds down through three knots (each one loosens as you pass), and at the bottom
-   it turns green, buds, and opens into five flowers. Original work, built on three.js. */
+   Scrolling carries the camera down one line. At the top, everyday life pulls in from every side as
+   twisted green cords that gather into a first step. From there one vine of woven strands snakes down,
+   hugging three heavy spheres (the hard stretches) the way a road bends round a hill, while strands of
+   gold (our care) join it one by one and weave in. At the bottom it opens into five hanging buds of
+   amber glass that bloom. Original work, built on three.js. */
 import * as THREE from "./vendor/three.module.min.js";
+import { Shape, petal, toGeometry } from "./flora.js";
 
 const root = document.querySelector(".jr");
 const stage = root && root.querySelector(".jr-stage");
@@ -23,21 +26,25 @@ function start() {
   const light = document.body.classList.contains("alice");
   const BG = light ? 0xF0F8FF : 0x000000;
   const C = light
-    ? { path: 0xC48A22, glow: 0xD9A13A, threads: [0x1F7A5C, 0x2E9469, 0x4FAE7C, 0x0B5550, 0x5FA884], coral: 0xEE8468, ink: 0xD2483A, ring: 0xD9A13A, stem: 0x2E9469, pink: 0xD9779A, gold: 0xD9A13A, heart: 0x063F3C, friend: 0x2E9469 }
-    : { path: 0xE8B24A, glow: 0xF2C25A, threads: [0x2E9469, 0x4FAE7C, 0x7DC69A, 0x1F7A5C, 0x9ADBB4], coral: 0xE5704F, ink: 0xFFC2AE, ring: 0xEDB54C, stem: 0x58B884, pink: 0xF28DB2, gold: 0xF2C14E, heart: 0x0B3B33, friend: 0xCFF3E0 };
+    ? { gold: 0xC48A22, glow: 0xD9A13A, greens: [0x1F7A5C, 0x2E9469, 0x4FAE7C, 0x0B5550, 0x3E8F6A], sphere: 0xB8322A, sphereSoft: 0xE38A6E, friend: 0x2E9469, stem: 0x2E9469 }
+    : { gold: 0xF0BE55, glow: 0xF2C25A, greens: [0x2E9469, 0x4FAE7C, 0x7DC69A, 0x3A9F6E, 0x9ADBB4], sphere: 0xB52E26, sphereSoft: 0xE88B6C, friend: 0xCFF3E0, stem: 0x4FAE7C };
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.75 : 1.5));
   renderer.setClearColor(BG, 1);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(BG);
-  scene.fog = new THREE.Fog(BG, 9, 30);
+  scene.fog = new THREE.Fog(BG, 10, 32);
   const camera = new THREE.PerspectiveCamera(small ? 52 : 42, 1, 0.1, 80);
+
+  // light for the spheres: a soft key from the upper left, a warm rim from behind, and the light you carry
+  scene.add(new THREE.HemisphereLight(0xfff3e6, 0x140a08, light ? 1.2 : 0.55));
+  const key = new THREE.DirectionalLight(0xfff0de, light ? 2.2 : 2.6); key.position.set(-5, 7, 9); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffb27a, 1.6); rim.position.set(6, -3, -7); scene.add(rim);
 
   let s0 = 11; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   const sr = (a) => (rnd() * 2 - 1) * a;
 
-  /* a soft round glow, drawn once */
   const glowTex = (() => {
     const c = document.createElement("canvas"); c.width = c.height = 128;
     const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -52,119 +59,177 @@ function start() {
   const basic = (color, opts = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, ...opts });
   // a tube is drawn along its length by showing only its first segments
   const reveal = (mesh, f) => { const g = mesh.geometry, p = g.parameters; g.setDrawRange(0, Math.floor(clamp(f, 0, 1) * p.tubularSegments) * p.radialSegments * 6); mesh.visible = f > 0.001; };
+  // strands that twist round a centre line: the vine, and the cords of everyday life
+  function strandCurve(curve, n, frames, fn) {
+    const pts = [], P = new THREE.Vector3();
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, o = fn(t, i); if (!o) continue;
+      curve.getPointAt(t, P);
+      pts.push(P.clone().addScaledVector(frames.normals[i], Math.cos(o.a) * o.r).addScaledVector(frames.binormals[i], Math.sin(o.a) * o.r));
+    }
+    return new THREE.CatmullRomCurve3(pts, false, "centripetal");
+  }
 
-  /* ---------- the path: from the first step, winding down and back through depth ---------- */
-  const LEN = 34;
-  const pathPts = [];
-  for (let i = 0; i <= 48; i++) {
-    const s = i / 48, settle = 0.35 + 0.65 * Math.min(1, s * 5);
-    pathPts.push(V((small ? 1.25 : 2.3) * Math.sin(s * TAU * 1.3 + 0.25) * settle, -s * LEN, -2.4 * Math.sin(s * TAU * 0.85)));
+  /* ---------- the line: down from the first step, snaking round three spheres, like a road round hills ---------- */
+  const SX = small ? 1.0 : 1.6, GAP = small ? 0.17 : 0.22, Q = small ? 0.55 : 0.8;
+  const KR = small ? [0.8, 1.05, 0.88] : [1.15, 1.5, 1.2], SIDE = [1, -1, 1];
+  const raw = [];
+  const add = (x, y) => { const p = raw[raw.length - 1]; if (!p || Math.hypot(p.x - x, p.y - y) > 1e-4) raw.push(V(x, y, 0)); };
+  const lineTo = (x, y) => { const p = raw[raw.length - 1], n = Math.max(1, Math.ceil(Math.hypot(x - p.x, y - p.y) / 0.12)); const x0 = p.x, y0 = p.y; for (let i = 1; i <= n; i++) add(x0 + (x - x0) * i / n, y0 + (y - y0) * i / n); };
+  const arc = (cx, cy, r, a0, a1) => { const n = Math.max(6, Math.ceil(Math.abs(a1 - a0) * r / 0.1)); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; add(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } };
+  const Y0 = -2.6; // the height of the first bend
+  add(0, 0);
+  lineTo(0, Y0 + Q);
+  arc(SIDE[0] * Q, Y0 + Q, Q, SIDE[0] > 0 ? Math.PI : 0, SIDE[0] > 0 ? 1.5 * Math.PI : -0.5 * Math.PI);
+  let y = Y0; const knotAt = [];
+  KR.forEach((r, i) => {
+    const R = r + GAP, s = SIDE[i], cx = s * SX, cy = y - R;
+    lineTo(cx, y);
+    const mark = raw.length;
+    arc(cx, cy, R, Math.PI / 2, s > 0 ? -Math.PI / 2 : 1.5 * Math.PI);
+    knotAt.push({ c: V(cx, cy, 0), r, side: s, mid: Math.floor((mark + raw.length) / 2) });
+    y = cy - R;
+  });
+  { const d = -SIDE[SIDE.length - 1], xc = -d * Q; lineTo(xc, y); arc(xc, y - Q, Q, Math.PI / 2, d > 0 ? 0 : Math.PI); lineTo(0, y - Q - (small ? 2.2 : 2.6)); }
+  // a gentle swing through depth so the line reads as a thing in space, not a drawing
+  const lens = [0]; for (let i = 1; i < raw.length; i++) lens.push(lens[i - 1] + raw[i].distanceTo(raw[i - 1]));
+  const TOTAL = lens[lens.length - 1];
+  raw.forEach((p, i) => { p.z = 0.55 * Math.sin(lens[i] * 0.33) * (0.3 + 0.7 * Math.min(1, lens[i] / 3)); });
+  const path = new THREE.CatmullRomCurve3(raw, false, "centripetal");
+  const frac = (i) => lens[i] / TOTAL;
+  knotAt.forEach((k) => { k.s = frac(k.mid); });
+  const FIRST = path.getPointAt(0), END_P = path.getPointAt(1);
+
+  /* the vine: green strands braided both ways round the line; gold strands join one by one and weave in */
+  const NS = small ? 1100 : 1500, TW = 2.1; // samples, twist in radians per unit of length
+  const frames = path.computeFrenetFrames(NS, false);
+  const vine = [];
+  const NG = small ? 5 : 6;
+  for (let k = 0; k < NG; k++) {
+    const dir = k % 2 ? 1 : -1, ph = (k / NG) * TAU, rr = 0.07 + rnd() * 0.025, wob = rnd() * TAU;
+    const c = strandCurve(path, NS, frames, (t) => ({ a: ph + dir * t * TOTAL * TW, r: rr * (1 + 0.25 * Math.sin(t * TOTAL * 0.9 + wob)) * (0.55 + 0.45 * Math.min(1, t * 25)) }));
+    const m = new THREE.Mesh(new THREE.TubeGeometry(c, NS, 0.017, 4, false), basic(C.greens[k % C.greens.length], { opacity: 0.95 }));
+    m.userData = { from: 0 }; scene.add(m); vine.push(m);
   }
-  const path = new THREE.CatmullRomCurve3(pathPts, false, "centripetal");
-  const BUD = 0.87;
-  const tubeG = new THREE.TubeGeometry(path, 700, 0.045, 8, false);
-  { // gold all the way down, turning green where it begins to grow
-    const n = tubeG.attributes.position.count, col = new Float32Array(n * 3), a = new THREE.Color(C.path), b = new THREE.Color(C.stem), t = new THREE.Color();
-    for (let i = 0; i < n; i++) { const s = Math.floor(i / 9) / 700; t.copy(a).lerp(b, ease(range(s, BUD - 0.05, BUD + 0.03))); col.set([t.r, t.g, t.b], i * 3); }
-    tubeG.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  }
-  const pathMesh = new THREE.Mesh(tubeG, new THREE.MeshBasicMaterial({ vertexColors: true }));
-  scene.add(pathMesh);
-  // the whole way ahead, faint, so you always see where the line goes
-  const ghost = new THREE.Mesh(new THREE.TubeGeometry(path, 400, 0.022, 6, false), basic(C.path, { opacity: 0, depthWrite: false }));
+  const GOLD_FROM = [0.1, 0.24, 0.38, 0.52, 0.64];
+  GOLD_FROM.forEach((t0, k) => {
+    const dir = k % 2 ? -1 : 1, ph = rnd() * TAU, side = k % 2 ? -1 : 1, n = Math.ceil(NS * (1 - t0));
+    // it arrives from a little way off, then settles into the weave
+    const c = strandCurve(path, NS, frames, (t) => {
+      if (t < t0) return null;
+      const j = ease(range(t, t0, t0 + 0.07));
+      return { a: ph + dir * t * TOTAL * (TW * 1.15) + (1 - j) * side * 0.8, r: 0.08 + (1 - j) * 0.22 };
+    });
+    const m = new THREE.Mesh(new THREE.TubeGeometry(c, n, 0.019, 4, false), basic(C.gold, { opacity: 1 }));
+    m.userData = { from: t0 }; scene.add(m); vine.push(m);
+  });
+  const ghost = new THREE.Mesh(new THREE.TubeGeometry(path, 600, 0.02, 5, false), basic(C.stem, { opacity: 0, depthWrite: false }));
   scene.add(ghost);
-  const FIRST = path.getPoint(0);
 
-  /* you: a warm light at the head of the path, and later two friends walking beside it */
+  /* you: a warm light walking down the vine (it lights the spheres as you pass), later two friends beside it */
   const you = new THREE.Group();
-  you.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), basic(C.gold)));
-  const youHalo = halo(C.glow, 1.6, light ? 0.55 : 0.9); you.add(youHalo);
+  you.add(new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), basic(C.gold)));
+  const youHalo = halo(C.glow, 1.7, light ? 0.55 : 0.95); you.add(youHalo);
+  const lamp = new THREE.PointLight(0xffc46a, 0, 6, 1.6); you.add(lamp);
   scene.add(you);
   const friends = [0, 1].map((k) => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), basic(C.friend)));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), basic(C.friend)));
     g.add(halo(C.friend, 0.8, light ? 0.45 : 0.7)); g.userData.ph = k * Math.PI; scene.add(g); return g;
   });
 
-  /* ---------- everyday life: many threads, tangled, all running down into one first step ---------- */
+  /* ---------- everyday life: from every side, cords of twisted strands pull in to one first step ---------- */
   const NAMES = ["Food", "Weight", "Energy", "Gut", "Sleep", "Sugar", "BP", "PMOS", "Mood"];
   const spread = small ? 2.3 : 5.6;
   const anchors = NAMES.map((n, i) => {
     const side = i % 2 ? 1 : -1;
     return V(side * spread * (0.5 + 0.5 * rnd()), 3.2 + (NAMES.length - 1 - i) * (small ? 1.25 : 1.05) + sr(0.25), sr(2.2));
   });
-  const threads = [];
+  const cords = [];
   anchors.forEach((A, i) => {
-    for (let k = 0; k < 5; k++) {
-      const st = A.clone().add(V(sr(0.25), sr(0.25), sr(0.25)));
-      const c1 = st.clone().lerp(FIRST, 0.3).add(V(sr(spread * 0.35), sr(1.2), sr(1.6)));
-      const c2 = st.clone().lerp(FIRST, 0.65).add(V(sr(spread * 0.3), sr(0.9), sr(1.2)));
-      const c3 = st.clone().lerp(FIRST, 0.88).add(V(sr(0.6), sr(0.4), sr(0.5)));
-      const curve = new THREE.CatmullRomCurve3([st, c1, c2, c3, FIRST.clone()], false, "centripetal");
-      const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.011 + rnd() * 0.011, 4, false), basic(C.threads[(i + k) % C.threads.length], { opacity: 0.55 + rnd() * 0.4 }));
-      m.userData = { delay: (i / NAMES.length) * 0.55 + rnd() * 0.25, base: m.material.opacity };
-      scene.add(m); threads.push(m);
+    const c1 = A.clone().lerp(FIRST, 0.3).add(V(sr(spread * 0.3), sr(1.0), sr(1.4)));
+    const c2 = A.clone().lerp(FIRST, 0.62).add(V(sr(spread * 0.22), sr(0.7), sr(1.0)));
+    const c3 = A.clone().lerp(FIRST, 0.88).add(V(sr(0.4), 0.3, sr(0.3)));
+    const centre = new THREE.CatmullRomCurve3([A, c1, c2, c3, FIRST.clone().add(V(0, 0.02, 0))], false, "centripetal");
+    const L = centre.getLength(), n = 160, fr = centre.computeFrenetFrames(n, false), delay = (i / NAMES.length) * 0.55 + rnd() * 0.12;
+    for (let k = 0; k < 3; k++) {
+      const ph = (k / 3) * TAU, col = C.greens[(i + k) % C.greens.length];
+      const c = strandCurve(centre, n, fr, (t) => ({ a: ph + t * L * 2.4, r: 0.1 * (1 - t * 0.6) }));
+      const m = new THREE.Mesh(new THREE.TubeGeometry(c, n, 0.013, 3, false), basic(col, { opacity: 0.85 }));
+      m.userData = { delay, base: 0.85 }; scene.add(m); cords.push(m);
     }
   });
   const firstStep = new THREE.Group();
   firstStep.position.copy(FIRST);
-  firstStep.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), basic(C.gold)));
-  const ringMat = basic(C.ring, { opacity: 0.9 });
-  const firstRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.014, 8, 64), ringMat);
+  firstStep.add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 14), basic(C.gold)));
+  const firstRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.013, 8, 64), basic(C.gold, { opacity: 0.9 }));
   firstStep.add(firstRing);
   const firstHalo = halo(C.glow, 2.4, light ? 0.5 : 1); firstStep.add(firstHalo);
   scene.add(firstStep);
 
-  /* ---------- three knots beside the path: a scribbled ball in a gold ring; each loosens as you pass ---------- */
-  const knots = [{ s: 0.2, r: 0.95 }, { s: 0.43, r: 1.45 }, { s: 0.65, r: 1.05 }].map((k, i) => {
-    const p = path.getPoint(k.s), tn = path.getTangent(k.s), side = i % 2 ? 1 : -1, r = small ? k.r * 0.72 : k.r;
-    const g = new THREE.Group();
-    // it sits right beside the line, touching it, the way the knots sit on the path in the drawing
-    const nx = -tn.y, ny = tn.x, nl = Math.hypot(nx, ny) || 1;
-    g.position.copy(p).add(V((side * nx / nl) * (r + 0.1), (side * ny / nl) * (r + 0.1), 0));
-    const fill = new THREE.Mesh(new THREE.SphereGeometry(r * 0.94, 40, 24), basic(C.coral, { opacity: light ? 0.85 : 0.82, depthWrite: false }));
-    g.add(fill);
-    // the scribble: a line that keeps wandering round inside the ball
-    const f = [1, 2, 3, 5].map(() => [0.6 + rnd() * 2.2, rnd() * TAU]), pts = [];
-    for (let t = 0; t < 1; t += 1 / 260) {
-      const th = TAU * (f[0][0] * t * 3) + f[0][1] + 0.7 * Math.sin(TAU * f[1][0] * t + f[1][1]);
-      const ph = Math.PI / 2 + 1.2 * Math.sin(TAU * f[2][0] * t * 2 + f[2][1]);
-      const rr = r * (0.45 + 0.4 * (0.5 + 0.5 * Math.sin(TAU * f[3][0] * t * 4 + f[3][1])));
-      pts.push(V(rr * Math.sin(ph) * Math.cos(th), rr * Math.cos(ph), rr * Math.sin(ph) * Math.sin(th)));
-    }
-    const scribble = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 900, 0.012, 3, true), basic(C.ink, { opacity: 0.9 }));
-    g.add(scribble);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.03, 8, 96), basic(C.ring, { opacity: 1 }));
-    g.add(ring);
-    const glow = halo(C.glow, r * 1.4, 0); g.add(glow);
-    scene.add(g);
-    return { ...k, r, g, fill, scribble, ring, glow };
+  /* ---------- three spheres the vine bends round: heavy, lit, real; each softens once you are past it ---------- */
+  const knots = knotAt.map((k) => {
+    const mat = new THREE.MeshPhysicalMaterial({ color: C.sphere, roughness: 0.62, metalness: 0, clearcoat: 0.12, clearcoatRoughness: 0.55, sheen: 0.8, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xff9a7a), transparent: true });
+    const m = new THREE.Mesh(new THREE.SphereGeometry(k.r, 64, 40), mat);
+    // centred inside the bend, at the line's own depth there
+    m.position.set(k.c.x, k.c.y, path.getPointAt(k.s).z);
+    scene.add(m);
+    return { ...k, m, mat, soft: new THREE.Color(C.sphereSoft), deep: new THREE.Color(C.sphere) };
   });
 
-  /* ---------- it grows: a bud, then five stems open into five flowers ---------- */
-  const budAt = path.getPoint(BUD), budTan = path.getTangent(BUD);
-  const bud = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), basic(C.pink));
-  const budHalo = halo(C.pink, 1.2, light ? 0.3 : 0.6); scene.add(budHalo); budHalo.position.copy(budAt).add(V(0.15, 0.3, 0));
-  bud.scale.set(1, 2.8, 1); bud.position.copy(budAt).add(V(0.12, 0.18, 0)); bud.rotation.z = -0.5 - budTan.x * 0.3;
-  scene.add(bud);
-  const END_P = path.getPoint(1);
+  /* ---------- at the end: five stems, each hanging a bud of warm amber glass, like the bud on our plant; they bloom ---------- */
+  const budU = { uGlow: { value: 1 } };
+  const petMat = new THREE.ShaderMaterial({
+    uniforms: budU, transparent: true, depthWrite: false, blending: light ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: "attribute vec2 tone; varying vec3 vN, vV; varying float vT; void main(){ vT = tone.x; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: `uniform float uGlow; varying vec3 vN, vV; varying float vT;
+      void main() {
+        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6);
+        vec3 c = mix(vec3(1.0, 0.34, 0.06), vec3(1.0, 0.7, 0.36), clamp(f * 0.7 + vT * 0.25, 0.0, 1.0));
+        ${light ? "gl_FragColor = vec4(c * 0.92, 0.25 + f * 0.6);" : "gl_FragColor = vec4(c * (0.06 + f * 0.75) * uGlow, 1.0);"}
+      }`
+  });
+  const stamMat = new THREE.LineBasicMaterial({ color: 0xffd79a, transparent: true, blending: light ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false });
+  const tipMat = new THREE.MeshBasicMaterial({ color: light ? 0xD9A13A : 0xfff0c8 });
+  const sepalMat = basic(C.stem, { side: THREE.DoubleSide });
+  function makeBud() {
+    const bud = new THREE.Group(), petals = [];
+    for (let w = 0; w < 2; w++) for (let k = 0; k < 3; k++) {
+      const S = Shape();
+      petal(S, { yaw: 0, len: 0.5 - w * 0.04, wid: 0.2 - w * 0.02, cup: 0.42 + w * 0.06, curl: 0.6 + w * 0.1, lift: 0, round: 0.55, t0: 0.3, nu: 12, nv: 4, start: 0.03 });
+      const m = new THREE.Mesh(toGeometry(S), petMat);
+      const turn = new THREE.Group(), hinge = new THREE.Group();
+      turn.rotation.y = (k / 3) * TAU + w * (Math.PI / 3) + sr(0.04);
+      hinge.add(m); turn.add(hinge); bud.add(turn);
+      petals.push({ hinge, lift: 1.12 + w * 0.08, w });
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * TAU + 0.3, r = 0.035;
+      const pts = [V(0, 0.02, 0), V(Math.cos(a) * r, 0.16, Math.sin(a) * r), V(Math.cos(a) * r * 1.5, 0.22, Math.sin(a) * r * 1.5)];
+      bud.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), stamMat));
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), tipMat); tip.position.copy(pts[2]); bud.add(tip);
+    }
+    const S2 = Shape(); for (let k = 0; k < 5; k++) petal(S2, { yaw: (k / 5) * TAU + 0.3, len: 0.16, wid: 0.05, cup: 0.2, curl: 0.3, lift: 0.9, round: 0.5, nu: 6, nv: 2 });
+    const sepal = new THREE.Mesh(toGeometry(S2), sepalMat); sepal.scale.setScalar(0.5); bud.add(sepal);
+    return { bud, petals };
+  }
   const FLOWERS = ["Prevent", "Improve", "Optimise", "Keep track", "Best life"];
-  const petalShape = new THREE.Shape(); petalShape.absellipse(0, 0.17, 0.085, 0.17, 0, TAU, false, 0);
-  const petalG = new THREE.ShapeGeometry(petalShape, 24);
+  const BUD_SIZE = small ? 1.35 : 1.75;
   const flowers = FLOWERS.map((name, k) => {
-    const x = (k - 2) * (small ? 0.78 : 1.3), drop = small ? (k % 2 ? 2.9 : 1.7) : 1.9 + (k % 2 ? 0.55 : 0) + Math.abs(k - 2) * 0.15;
-    const F = END_P.clone().add(V(x, -drop, (Math.abs(k - 2) - 1) * 0.6));
-    const mid = END_P.clone().lerp(F, 0.5).add(V(-x * 0.2, -0.45, 0));
-    const stem = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([END_P.clone(), END_P.clone().add(V(x * 0.08, -0.5, 0)), mid, F], false, "centripetal"), 90, 0.022, 5, false), basic(C.stem));
+    const x = (k - 2) * (small ? 0.78 : 1.35), drop = (small ? 1.5 : 1.7) + (k % 2 ? 0.6 : 0) + Math.abs(k - 2) * 0.12;
+    const F = END_P.clone().add(V(x, -drop, (Math.abs(k - 2) - 1) * 0.5));
+    const curve = new THREE.CatmullRomCurve3([END_P.clone(), END_P.clone().add(V(x * 0.35, -0.25, 0)), END_P.clone().add(V(x * 0.85, -drop * 0.55, F.z * 0.5)), F], false, "centripetal");
+    const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.02, 5, false), basic(C.stem));
     scene.add(stem);
-    const head = new THREE.Group(); head.position.copy(F);
-    const face = new THREE.Group(); head.add(face);
-    const col = k === 4 ? C.gold : C.pink;
-    for (let p = 0; p < 5; p++) { const m = new THREE.Mesh(petalG, basic(col, { side: THREE.DoubleSide })); m.rotation.z = (p / 5) * TAU; face.add(m); }
-    const heart = new THREE.Mesh(new THREE.CircleGeometry(0.06, 20), basic(C.heart)); heart.position.z = 0.01; face.add(heart);
-    const hl = halo(col, 1.3, 0); head.add(hl);
-    scene.add(head);
-    return { name, F, stem, head, face, hl };
+    const { bud, petals } = makeBud();
+    // it hangs from the stem like a lantern, opening downwards
+    const dir = curve.getTangentAt(1).normalize();
+    bud.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
+    bud.position.copy(F);
+    scene.add(bud);
+    const hl = halo(0xffa040, 1.4, 0); hl.position.copy(F).addScaledVector(dir, 0.2 * BUD_SIZE); scene.add(hl);
+    const tagAt = F.clone().addScaledVector(dir, 0.5 * BUD_SIZE).add(V(0, -0.1, 0));
+    return { name, F, stem, bud, petals, hl, tagAt };
   });
 
   /* ---------- names, written over the scene so they stay crisp and are never part of a picture ---------- */
@@ -172,7 +237,7 @@ function start() {
   const mkTag = (text, cls) => { const e = document.createElement("span"); e.className = "jr-tag" + (cls ? " " + cls : ""); e.textContent = text; tagLayer.appendChild(e); return e; };
   const tags = NAMES.map((n, i) => ({ el: mkTag(n, i % 2 ? "r" : "l"), at: anchors[i], show: 0 }));
   const firstTag = { el: mkTag("First step", "r gold"), at: FIRST.clone().add(V(0.35, -0.2, 0)), show: 0 };
-  const flowerTags = flowers.map((f) => ({ el: mkTag(f.name, "below"), at: f.F.clone().add(V(0, -0.3, 0)), show: 0 }));
+  const flowerTags = flowers.map((f) => ({ el: mkTag(f.name, "below"), at: f.tagAt, show: 0 }));
   flowerTags[4].el.classList.add("gold");
   const allTags = tags.concat([firstTag], flowerTags);
 
@@ -182,42 +247,42 @@ function start() {
 
   /* ---------- scroll, size, pointer ---------- */
   let W = 1, H = 1, uNow = 0, uSm = 0, mx = 0, my = 0, mxs = 0, mys = 0;
-  function size() {
-    W = stage.clientWidth; H = stage.clientHeight;
-    renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
-  }
+  function size() { W = stage.clientWidth; H = stage.clientHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
   function readScroll() { const r = root.getBoundingClientRect(), vh = window.innerHeight; uNow = clamp(-r.top / vh, 0, END); return r; }
   if (fine) window.addEventListener("pointermove", (e) => { mx = e.clientX / window.innerWidth - 0.5; my = e.clientY / window.innerHeight - 0.5; }, { passive: true });
   window.addEventListener("resize", size);
   size(); readScroll(); uSm = uNow;
 
   /* the camera's line: where it looks, and how far back it stands */
-  const HEAD0 = 3.3, HEAD1 = 7.5;
-  const headS = (u) => { const x = range(u, HEAD0, HEAD1); return (x * 0.65 + ease(x) * 0.35) * 0.995; };
-  const flowerMid = END_P.clone().add(V(0, small ? -1.4 : -1.2, 0));
-  const target = new THREE.Vector3(), tmp = new THREE.Vector3(), proj = new THREE.Vector3();
-  function aim(u) {
+  const HEAD0 = 3.3, HEAD1 = 7.4;
+  const headS = (u) => { const x = range(u, HEAD0, HEAD1); return x * 0.7 + ease(x) * 0.3; };
+  const flowerMid = END_P.clone().add(V(0, small ? -1.5 : -1.3, 0));
+  const target = new THREE.Vector3(), tmp = new THREE.Vector3(), proj = new THREE.Vector3(), head = new THREE.Vector3();
+  let camX = null;
+  function aim(u, dt) {
     let dist;
     if (u < HEAD0) {
-      const a = ease(range(u, 0.3, HEAD0 - 0.2));
-      const topY = anchors[0].y - 0.5;
+      const a = ease(range(u, 0.3, HEAD0 - 0.2)), topY = anchors[0].y - 0.5;
       target.set(0, topY + (FIRST.y - topY) * a, 0).lerp(FIRST, ease(range(u, 2.4, HEAD0)));
-      dist = (small ? 19 : 17) - a * (small ? 5 : 5);
+      dist = (small ? 19 : 17) - a * 5;
     } else {
-      target.copy(path.getPoint(headS(u)));
-      // look ahead: you sit high on the screen and the way down opens below you
-      target.y -= 1.5 * (1 - ease(range(u, HEAD1 - 0.5, END - 0.4)));
-      dist = small ? 14 : 12;
-      const e = ease(range(u, HEAD1 - 0.5, END - 0.4));
-      target.lerp(flowerMid, e); dist += e * (small ? 0 : -1.5);
+      path.getPointAt(headS(u), target);
+      const e = ease(range(u, HEAD1 - 0.4, END - 0.4));
+      target.y -= (small ? 0.3 : 1.4) * (1 - e);
+      target.lerp(flowerMid, e);
+      dist = (small ? 13.5 : 12) - e * (small ? 1.5 : 2.2);
     }
+    // the camera only half follows the line's swings from side to side, so you see it bend
+    const want = target.x * 0.4;
+    camX = camX === null ? want : camX + (want - camX) * Math.min(1, dt * 3);
+    target.x = camX;
     return dist;
   }
 
   const clock = new THREE.Clock();
-  let raf = 0, first = true;
+  let first = true;
   function frame() {
-    raf = requestAnimationFrame(frame);
+    requestAnimationFrame(frame);
     const r = readScroll();
     if (r.bottom < -50 || r.top > window.innerHeight + 50) return;
     const dt = Math.min(0.05, clock.getDelta()), time = clock.elapsedTime;
@@ -225,74 +290,64 @@ function start() {
     const u = uSm;
     mxs += (mx - mxs) * Math.min(1, dt * 2.5); mys += (my - mys) * Math.min(1, dt * 2.5);
 
-    // camera: stands back and a little above, drifts round the line so the depth shows
-    const dist = aim(u);
-    const yaw = 0.22 * Math.sin(u * 0.75 + 0.4) + mxs * 0.12, lift = 0.12 + mys * 0.06;
-    camera.position.set(target.x * 0.45 + Math.sin(yaw) * dist, target.y + dist * lift + 0.6, target.z + Math.cos(yaw) * dist);
+    const dist = aim(u, dt);
+    const yaw = 0.24 * Math.sin(u * 0.75 + 0.4) + mxs * 0.12, lift = 0.12 + mys * 0.06;
+    camera.position.set(target.x + Math.sin(yaw) * dist, target.y + dist * lift + 0.6, target.z + Math.cos(yaw) * dist);
     camera.lookAt(target.x, target.y - 0.4, target.z);
-    if (!small) camera.translateX(-dist * 0.12); // on wide screens the line sits right of centre, words on the left
-    else { const e = ease(range(u, HEAD1 - 0.3, END - 0.4)); camera.translateY(dist * (0.1 * (1 - e) - 0.05 * e)); } // on phones the words sit on top, the scene below
+    if (!small) camera.translateX(-dist * (0.12 + 0.14 * range(u, HEAD0 - 0.4, HEAD0 + 0.4) * (1 - 0.6 * range(u, HEAD1 - 0.4, END - 0.4)))); // on wide screens the line sits right of centre, words on the left
+    else { const e = ease(range(u, HEAD1 - 0.3, END - 0.4)); const w = u < HEAD0 ? 0.1 : 0.1 + 0.06 * range(u, HEAD0, HEAD0 + 0.5); camera.translateY(dist * (w * (1 - e) - 0.05 * e)); }
 
-    // everyday life: the threads draw down towards the first step
-    // on arrival the first threads already begin to draw, before any scrolling
+    // everyday life: the cords draw in towards the first step
     const tAll = Math.max(range(u, 0.25, 2.7), (small ? 0.12 : 0.22) * ease(Math.min(1, time / 4)));
-    threads.forEach((m) => { const d = m.userData; reveal(m, ease(range(tAll, d.delay, d.delay + 0.45))); m.material.opacity = d.base * (1 - 0.55 * range(u, 4.2, 5.6)); });
+    cords.forEach((m) => { const d = m.userData; reveal(m, ease(range(tAll, d.delay, d.delay + 0.42))); m.material.opacity = d.base * (1 - 0.55 * range(u, 4.2, 5.6)); });
     tags.forEach((t, i) => { t.show = (small ? range(u, 0.7, 1.0) : 1) * ease(range(tAll, (i / NAMES.length) * 0.55, (i / NAMES.length) * 0.55 + 0.15)) * (1 - range(u, 3.0, 3.6)); });
     const gather = ease(range(u, 2.4, 3.0)), pulse = 1 + 0.08 * Math.sin(time * 2.2);
-    firstStep.scale.setScalar(gather * pulse);
+    firstStep.scale.setScalar(Math.max(0.0001, gather * pulse));
     firstRing.lookAt(camera.position);
     firstHalo.material.opacity = firstHalo.userData.base * (gather + 0.6 * Math.max(0, 1 - Math.abs(u - 3.0) * 2.5));
     firstTag.show = gather * (1 - range(u, 3.35, 3.7));
 
-    // the path follows you down
+    // the vine grows down with you; gold strands appear only once you reach where they join
     const sh = headS(u);
-    reveal(pathMesh, Math.max(sh + 0.004, gather * 0.01));
-    ghost.material.opacity = (light ? 0.35 : 0.3) * ease(range(u, 2.9, 3.6)) * (1 - range(u, HEAD1, HEAD1 + 0.5));
-    const head = path.getPoint(sh);
-    you.position.copy(head); you.visible = u > HEAD0 - 0.1 && u < END - 0.2;
+    vine.forEach((m) => { const f0 = m.userData.from; reveal(m, f0 ? (sh - f0) / (1 - f0) : Math.max(sh, gather * 0.004)); });
+    ghost.material.opacity = (light ? 0.3 : 0.22) * ease(range(u, 2.9, 3.6)) * (1 - range(u, HEAD1, HEAD1 + 0.5));
+    path.getPointAt(sh, head);
+    you.position.copy(head); you.visible = u > HEAD0 - 0.1 && u < END - 0.3;
+    lamp.intensity = you.visible ? (light ? 3 : 7) : 0;
     youHalo.material.opacity = youHalo.userData.base * (0.85 + 0.15 * Math.sin(time * 3));
-    const together = ease(range(u, 4.8, 5.3)) * (1 - range(u, HEAD1, HEAD1 + 0.4));
+    const together = ease(range(u, 4.6, 5.1)) * (1 - range(u, HEAD1, HEAD1 + 0.4));
     friends.forEach((f) => {
       const a = time * 0.9 + f.userData.ph;
       f.position.copy(head).add(tmp.set(Math.cos(a) * 0.42, 0.12 + Math.sin(a * 1.3) * 0.1, Math.sin(a) * 0.42));
-      f.scale.setScalar(together); f.visible = together > 0.01;
+      f.scale.setScalar(Math.max(0.0001, together)); f.visible = together > 0.01;
     });
 
     knots.forEach((k) => {
-      const near = ease(range(u, 2.9, 3.6)) * (0.45 + 0.55 * ease(range(sh, k.s - 0.2, k.s - 0.06)));
-      const pass = ease(range(sh, k.s + 0.01, k.s + 0.1));
-      k.g.visible = near > 0.001;
-      k.g.scale.setScalar(0.85 + 0.15 * near);
-      k.scribble.rotation.y = time * 0.25 + pass * 2.5; k.scribble.rotation.x = time * 0.11;
-      k.scribble.scale.setScalar(1 + pass * 0.35);
-      k.scribble.material.opacity = 0.9 * near * (1 - pass);
-      k.fill.material.opacity = (light ? 0.85 : 0.82) * near * (1 - pass * 0.9);
-      k.ring.lookAt(camera.position);
-      k.ring.scale.setScalar(1 - pass * 0.86); k.ring.material.opacity = near;
-      k.glow.material.opacity = pass * (light ? 0.6 : 1);
+      const near = ease(range(u, 2.9, 3.6)), pass = ease(range(sh, k.s + 0.02, k.s + 0.12));
+      k.m.visible = near > 0.001;
+      k.mat.opacity = near; k.mat.transparent = near < 0.999;
+      k.mat.color.copy(k.deep).lerp(k.soft, pass * 0.75);
+      k.m.scale.setScalar(1 - pass * 0.12);
+      k.m.rotation.y += dt * 0.05;
     });
-
-    const budIn = ease(range(sh, BUD - 0.09, BUD - 0.01));
-    bud.visible = budIn > 0.01; budHalo.visible = bud.visible; budHalo.scale.setScalar(1.2 * budIn); bud.scale.set(budIn, 2.8 * budIn * (1 - 0.4 * range(u, 7.9, 8.4)), budIn);
 
     flowers.forEach((f, k) => {
-      const g = ease(range(u, 7.1 + k * 0.1, 7.9 + k * 0.1)), o = ease(range(u, 7.6 + k * 0.12, 8.3 + k * 0.12));
+      const g = ease(range(u, 7.0 + k * 0.08, 7.7 + k * 0.08)), b = ease(range(u, 7.4 + k * 0.1, 7.9 + k * 0.1)), open = ease(range(u, 8.0 + k * 0.1, 8.7 + k * 0.06));
       reveal(f.stem, g);
-      f.head.visible = o > 0.01; f.head.quaternion.copy(camera.quaternion);
-      f.face.scale.setScalar(o * (1 + 0.04 * Math.sin(time * 1.3 + k)));
-      f.face.rotation.z = (1 - o) * 1.2 + Math.sin(time * 0.4 + k) * 0.05;
-      f.hl.material.opacity = o * (light ? 0.35 : 0.65);
-      flowerTags[k].show = ease(range(u, 7.9 + k * 0.12, 8.4 + k * 0.12));
+      f.bud.visible = b > 0.01; f.bud.scale.setScalar(Math.max(0.0001, b) * BUD_SIZE * 0.62);
+      f.petals.forEach((p) => { p.hinge.rotation.z = p.lift - open * (0.75 - p.w * 0.25 + 0.2) + Math.sin(time * 0.8 + k) * 0.015; });
+      f.hl.material.opacity = (0.25 * b + 0.55 * open) * (light ? 0.5 : 1);
+      flowerTags[k].show = ease(range(u, 8.3 + k * 0.08, 8.7 + k * 0.06));
     });
+    budU.uGlow.value = 0.85 + 0.06 * Math.sin(time * 1.3) + ease(range(u, 8.0, 8.8)) * 0.5;
 
     renderer.render(scene, camera);
 
-    // names follow their places on screen
     allTags.forEach((t) => {
       if (t.show < 0.01) { if (t.vis !== false) { t.el.style.opacity = "0"; t.vis = false; } return; }
       proj.copy(t.at).project(camera);
-      const x = (proj.x * 0.5 + 0.5) * W, y = (-proj.y * 0.5 + 0.5) * H, fade = proj.z < 1 ? t.show : 0;
-      t.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; t.el.style.opacity = fade.toFixed(3); t.vis = true;
+      const x = (proj.x * 0.5 + 0.5) * W, yy = (-proj.y * 0.5 + 0.5) * H, fade = proj.z < 1 ? t.show : 0;
+      t.el.style.transform = `translate(${x.toFixed(1)}px, ${yy.toFixed(1)}px)`; t.el.style.opacity = fade.toFixed(3); t.vis = true;
     });
     beats.forEach((b) => {
       const [a, bb, c, d] = b.t, v = Math.min(range(u, a, bb), 1 - range(u, c, d));

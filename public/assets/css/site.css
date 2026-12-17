@@ -538,7 +538,7 @@ body.dark .jr-tag { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9); }
   .jr-beat .lead { margin-inline: auto; font-size: 1.02rem; }
   .jr-beat.jr-open { top: 50%; transform: translateY(calc(-50% + var(--y))); }
   .jr-beat.jr-end { top: auto; bottom: 14%; }
-  body.dark .jr-beat::before { content: ""; position: absolute; inset: -30% -8%; z-index: -1; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent); pointer-events: none; }
+  body.dark .jr-beat::before { content: ""; position: absolute; inset: -30% -8%; z-index: -1; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.6) 60%, transparent); pointer-events: none; }
 }
 /* without 3D: the drawing and the words, still */
 .jr.still .jr-stage { height: auto; min-height: 0; padding-block: 18vh 10vh; display: flex; flex-direction: column; align-items: center; gap: 3rem; }
