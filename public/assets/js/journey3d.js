@@ -39,7 +39,7 @@ function start() {
 
   // light for the spheres: a soft key from the upper left, a warm rim from behind, and the light you carry
   scene.add(new THREE.HemisphereLight(0xfff3e6, 0x140a08, light ? 1.2 : 0.55));
-  const key = new THREE.DirectionalLight(0xfff0de, light ? 2.2 : 2.6); key.position.set(-5, 7, 9); scene.add(key);
+  const key = new THREE.DirectionalLight(0xfff0de, light ? 1.6 : 1.5); key.position.set(-5, 7, 9); scene.add(key);
   const rim = new THREE.DirectionalLight(0xffb27a, 1.6); rim.position.set(6, -3, -7); scene.add(rim);
 
   let s0 = 11; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
@@ -168,12 +168,31 @@ function start() {
   scene.add(firstStep);
 
   /* ---------- three spheres the vine bends round: heavy, lit, real; each softens once you are past it ---------- */
+  // a dark studio for them to reflect: two soft boxes and a warm floor glow, baked once into an environment map
+  const envMap = (() => {
+    const pm = new THREE.PMREMGenerator(renderer), st = new THREE.Scene();
+    st.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ color: 0x050403, side: THREE.BackSide })));
+    const box = (w, h, col, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); st.add(m); };
+    box(9, 6, 0xfff2e2, -8, 9, 10);   // the big soft key, upper left
+    box(4, 10, 0xffb070, 11, -2, -8); // a warm strip behind on the right
+    box(14, 3, 0x40261a, 0, -12, 4);  // a faint warm floor
+    const rt = pm.fromScene(st, 0.04); pm.dispose(); return rt.texture;
+  })();
+  // a fine, slightly uneven skin, so the light breaks up the way it does on a real ball
+  const skin = (() => {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 256; const g = c.getContext("2d");
+    g.fillStyle = "#808080"; g.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 9000; i++) { const v = 110 + Math.floor(rnd() * 40); g.fillStyle = `rgba(${v},${v},${v},0.35)`; const r = 0.6 + rnd() * 2.2; g.beginPath(); g.arc(rnd() * 512, rnd() * 256, r, 0, TAU); g.fill(); }
+    for (let i = 0; i < 40; i++) { const v = 100 + Math.floor(rnd() * 60); g.fillStyle = `rgba(${v},${v},${v},0.08)`; g.beginPath(); g.arc(rnd() * 512, rnd() * 256, 20 + rnd() * 50, 0, TAU); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  })();
   const knots = knotAt.map((k) => {
-    const mat = new THREE.MeshPhysicalMaterial({ color: C.sphere, roughness: 0.62, metalness: 0, clearcoat: 0.12, clearcoatRoughness: 0.55, sheen: 0.8, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xff9a7a), transparent: true });
+    const mat = new THREE.MeshPhysicalMaterial({ color: C.sphere, roughness: 0.58, roughnessMap: skin, bumpMap: skin, bumpScale: 0.8, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.75, sheen: 0.5, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xff8a66), envMap, envMapIntensity: light ? 1.0 : 1.8, transparent: true });
     const m = new THREE.Mesh(new THREE.SphereGeometry(k.r, 64, 40), mat);
     // centred inside the bend, at the line's own depth there
     m.position.set(k.c.x, k.c.y, path.getPointAt(k.s).z);
     scene.add(m);
+    if (!light) { const sh = halo(0xff6a3a, k.r * 3.2, 0.12); sh.position.copy(m.position).add(V(0, -k.r * 0.25, -k.r * 0.8)); scene.add(sh); }
     return { ...k, m, mat, soft: new THREE.Color(C.sphereSoft), deep: new THREE.Color(C.sphere) };
   });
 
@@ -219,8 +238,13 @@ function start() {
     const x = (k - 2) * (small ? 0.78 : 1.35), drop = (small ? 1.5 : 1.7) + (k % 2 ? 0.6 : 0) + Math.abs(k - 2) * 0.12;
     const F = END_P.clone().add(V(x, -drop, (Math.abs(k - 2) - 1) * 0.5));
     const curve = new THREE.CatmullRomCurve3([END_P.clone(), END_P.clone().add(V(x * 0.35, -0.25, 0)), END_P.clone().add(V(x * 0.85, -drop * 0.55, F.z * 0.5)), F], false, "centripetal");
-    const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.02, 5, false), basic(C.stem));
-    scene.add(stem);
+    // each stem is a small braid: gold strands with a green one woven through
+    const sfr = curve.computeFrenetFrames(140, false), sL = curve.getLength();
+    const stem = [C.gold, C.stem, C.gold].map((col, j) => {
+      const c = strandCurve(curve, 140, sfr, (t) => ({ a: (j / 3) * TAU + t * sL * 4.2, r: 0.045 * (1 - 0.5 * t) }));
+      const m = new THREE.Mesh(new THREE.TubeGeometry(c, 140, j === 1 ? 0.012 : 0.014, 4, false), basic(col));
+      scene.add(m); return m;
+    });
     const { bud, petals } = makeBud();
     // it hangs from the stem like a lantern, opening downwards
     const dir = curve.getTangentAt(1).normalize();
@@ -294,7 +318,7 @@ function start() {
     const yaw = 0.24 * Math.sin(u * 0.75 + 0.4) + mxs * 0.12, lift = 0.12 + mys * 0.06;
     camera.position.set(target.x + Math.sin(yaw) * dist, target.y + dist * lift + 0.6, target.z + Math.cos(yaw) * dist);
     camera.lookAt(target.x, target.y - 0.4, target.z);
-    if (!small) camera.translateX(-dist * (0.12 + 0.14 * range(u, HEAD0 - 0.4, HEAD0 + 0.4) * (1 - 0.6 * range(u, HEAD1 - 0.4, END - 0.4)))); // on wide screens the line sits right of centre, words on the left
+    if (!small) camera.translateX(-dist * (0.12 + 0.09 * range(u, HEAD0 - 0.4, HEAD0 + 0.4) * (1 - 0.6 * range(u, HEAD1 - 0.4, END - 0.4)))); // on wide screens the line sits right of centre, words on the left
     else { const e = ease(range(u, HEAD1 - 0.3, END - 0.4)); const w = u < HEAD0 ? 0.1 : 0.1 + 0.06 * range(u, HEAD0, HEAD0 + 0.5); camera.translateY(dist * (w * (1 - e) - 0.05 * e)); }
 
     // everyday life: the cords draw in towards the first step
@@ -333,7 +357,7 @@ function start() {
 
     flowers.forEach((f, k) => {
       const g = ease(range(u, 7.0 + k * 0.08, 7.7 + k * 0.08)), b = ease(range(u, 7.4 + k * 0.1, 7.9 + k * 0.1)), open = ease(range(u, 8.0 + k * 0.1, 8.7 + k * 0.06));
-      reveal(f.stem, g);
+      f.stem.forEach((m) => reveal(m, g));
       f.bud.visible = b > 0.01; f.bud.scale.setScalar(Math.max(0.0001, b) * BUD_SIZE * 0.62);
       f.petals.forEach((p) => { p.hinge.rotation.z = p.lift - open * (0.75 - p.w * 0.25 + 0.2) + Math.sin(time * 0.8 + k) * 0.015; });
       f.hl.material.opacity = (0.25 * b + 0.55 * open) * (light ? 0.5 : 1);
