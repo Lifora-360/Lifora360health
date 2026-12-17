@@ -1,7 +1,7 @@
 /* First-call booking on the Contact page.
    Step 1: a short form. Step 2: pick a day and a time, shown in the visitor's own time zone. The first free doctor takes the call
    (doctor names are not shown to visitors, as Prakash asked).
-   Free times come from Studio's database (booking_slots); the booking itself goes to the Edge Function "book-call",
+   Free times come from Studio's database (booking_free_times); the booking itself goes to the Edge Function "book-call",
    which checks for spam, locks the slot and sends the confirmation emails. */
 (function () {
   "use strict";
@@ -114,7 +114,7 @@
     state.slot = null; updateConfirm(); err(2, "");
     skeleton();
     var infoP = state.info ? Promise.resolve(state.info) : rpc("booking_info");
-    Promise.all([infoP, rpc("booking_slots", { p_doctor: state.doctor })]).then(function (r) {
+    Promise.all([infoP, rpc("booking_free_times")]).then(function (r) {
       if (seq !== loadSeq) return;
       if (!state.info) state.info = r[0];
       state.slots = (r[1] || []).map(function (s) { return { at: new Date(s.starts_at), iso: s.starts_at }; });
