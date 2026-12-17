@@ -168,32 +168,61 @@ function start() {
   scene.add(firstStep);
 
   /* ---------- three spheres the vine bends round: heavy, lit, real; each softens once you are past it ---------- */
-  // a dark studio for them to reflect: two soft boxes and a warm floor glow, baked once into an environment map
-  const envMap = (() => {
-    const pm = new THREE.PMREMGenerator(renderer), st = new THREE.Scene();
-    st.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ color: 0x050403, side: THREE.BackSide })));
-    const box = (w, h, col, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); st.add(m); };
-    box(9, 6, 0xfff2e2, -8, 9, 10);   // the big soft key, upper left
-    box(4, 10, 0xffb070, 11, -2, -8); // a warm strip behind on the right
-    box(14, 3, 0x40261a, 0, -12, 4);  // a faint warm floor
-    const rt = pm.fromScene(st, 0.04); pm.dispose(); return rt.texture;
-  })();
-  // a fine, slightly uneven skin, so the light breaks up the way it does on a real ball
-  const skin = (() => {
-    const c = document.createElement("canvas"); c.width = 512; c.height = 256; const g = c.getContext("2d");
-    g.fillStyle = "#808080"; g.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 9000; i++) { const v = 110 + Math.floor(rnd() * 40); g.fillStyle = `rgba(${v},${v},${v},0.35)`; const r = 0.6 + rnd() * 2.2; g.beginPath(); g.arc(rnd() * 512, rnd() * 256, r, 0, TAU); g.fill(); }
-    for (let i = 0; i < 40; i++) { const v = 100 + Math.floor(rnd() * 60); g.fillStyle = `rgba(${v},${v},${v},0.08)`; g.beginPath(); g.arc(rnd() * 512, rnd() * 256, 20 + rnd() * 50, 0, TAU); g.fill(); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
-  })();
+  // each hard stretch is a glass orb holding a glowing tangle; as you pass, the tangle loosens and sparks fall away
+  const add_ = light ? THREE.NormalBlending : THREE.AdditiveBlending;
+  const shellMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: add_, uniforms: { uO: { value: 1 }, uWarm: { value: 1 } },
+    vertexShader: "varying vec3 vN, vV; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: `uniform float uO, uWarm; varying vec3 vN, vV;
+      void main(){
+        vec3 n = normalize(vN), v = normalize(vV);
+        float f = pow(1.0 - max(dot(n, v), 0.0), 2.2);
+        // a soft window reflection, upper left, like light caught on glass
+        float hl = pow(max(dot(reflect(-v, n), normalize(vec3(-0.5, 0.65, 0.55))), 0.0), 38.0);
+        vec3 rimC = mix(vec3(1.0, 0.45, 0.28), vec3(1.0, 0.72, 0.4), f);
+        vec3 c = rimC * (0.06 + f * 0.95) * uWarm + vec3(1.0, 0.95, 0.9) * hl * 0.9;
+        gl_FragColor = vec4(c * uO, ${light ? "(0.15 + f * 0.6 + hl) * uO" : "1.0"});
+      }`
+  });
   const knots = knotAt.map((k) => {
-    const mat = new THREE.MeshPhysicalMaterial({ color: C.sphere, roughness: 0.58, roughnessMap: skin, bumpMap: skin, bumpScale: 0.8, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.75, sheen: 0.5, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xff8a66), envMap, envMapIntensity: light ? 1.0 : 1.8, transparent: true });
-    const m = new THREE.Mesh(new THREE.SphereGeometry(k.r, 64, 40), mat);
-    // centred inside the bend, at the line's own depth there
-    m.position.set(k.c.x, k.c.y, path.getPointAt(k.s).z);
-    scene.add(m);
-    if (!light) { const sh = halo(0xff6a3a, k.r * 3.2, 0.12); sh.position.copy(m.position).add(V(0, -k.r * 0.25, -k.r * 0.8)); scene.add(sh); }
-    return { ...k, m, mat, soft: new THREE.Color(C.sphereSoft), deep: new THREE.Color(C.sphere) };
+    const g = new THREE.Group();
+    g.position.set(k.c.x, k.c.y, path.getPointAt(k.s).z);
+    const r = k.r * 0.97;
+    const sm = shellMat.clone(); sm.uniforms = { uO: { value: 1 }, uWarm: { value: 1 } };
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 64, 40), sm));
+    // the light inside
+    const core = halo(0xff7a3c, r * 3.0, light ? 0.55 : 0.95); g.add(core);
+    const core2 = halo(0xffd29a, r * 1.3, light ? 0.4 : 0.8); g.add(core2);
+    // the tangle: heavy dark branches against the light, and fine bright fibres all through it
+    const tangle = new THREE.Group(); g.add(tangle);
+    const wander = (rad, turns, wob) => {
+      const ax = V(sr(1), sr(1), sr(1)).normalize(), b1 = V(0, 1, 0).cross(ax).normalize(), b2 = ax.clone().cross(b1);
+      const f = [rnd() * 3 + 1, rnd() * 3 + 1, rnd() * TAU, rnd() * TAU], pts = [], n = 90;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, a = t * TAU * turns, lat = wob * Math.sin(TAU * f[0] * t + f[2]);
+        const rr = rad * (0.82 + 0.18 * Math.sin(TAU * f[1] * t + f[3]));
+        pts.push(b1.clone().multiplyScalar(Math.cos(a) * Math.cos(lat) * rr).addScaledVector(b2, Math.sin(a) * Math.cos(lat) * rr).addScaledVector(ax, Math.sin(lat) * rr));
+      }
+      return new THREE.CatmullRomCurve3(pts, false, "centripetal");
+    };
+    const darkMat = new THREE.MeshBasicMaterial({ color: light ? 0x4a2a20 : 0x1a0d08, transparent: true });
+    const fibres = [];
+    for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.TubeGeometry(wander(r * 0.92, 0.55 + rnd() * 0.35, 0.9), 90, r * (0.025 + rnd() * 0.025), 5, false), darkMat); tangle.add(m); }
+    const fibMat = new THREE.MeshBasicMaterial({ color: 0xffb48a, transparent: true, blending: add_, depthWrite: false, opacity: 0.9 });
+    for (let i = 0; i < (small ? 22 : 34); i++) { const m = new THREE.Mesh(new THREE.TubeGeometry(wander(r * (0.35 + rnd() * 0.6), 0.6 + rnd() * 0.8, 1.2), 90, r * (0.004 + rnd() * 0.007), 3, false), fibMat); tangle.add(m); fibres.push(m); }
+    // sparks that fall away beneath it
+    const NP = small ? 160 : 260, pos = new Float32Array(NP * 3), seed = new Float32Array(NP);
+    for (let i = 0; i < NP; i++) { seed[i] = rnd(); pos.set([sr(r * 0.6), -r * 0.6, sr(r * 0.4)], i * 3); }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pg.setAttribute("aA", new THREE.BufferAttribute(new Float32Array(NP), 1));
+    const pts = new THREE.Points(pg, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: add_, uniforms: { uO: { value: 0 }, uPx: { value: renderer.getPixelRatio() * (small ? 30 : 34) } },
+      vertexShader: "attribute float aA; uniform float uPx; varying float vA; void main(){ vA = aA; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = uPx / -mv.z * (0.6 + aA * 0.6); gl_Position = projectionMatrix * mv; }",
+      fragmentShader: "uniform float uO; varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(d)); gl_FragColor = vec4(vec3(1.0, 0.8, 0.58) * a * vA * uO, a * vA * uO); }"
+    }));
+    g.add(pts);
+    g.rotation.y = rnd() * TAU; tangle.rotation.set(rnd() * TAU, rnd() * TAU, 0);
+    scene.add(g);
+    return { ...k, g, r, sm, core, core2, tangle, darkMat, fibMat, pts, seed, NP };
   });
 
   /* ---------- at the end: five stems, each hanging a bud of warm amber glass, like the bud on our plant; they bloom ---------- */
@@ -232,7 +261,7 @@ function start() {
     const sepal = new THREE.Mesh(toGeometry(S2), sepalMat); sepal.scale.setScalar(0.5); bud.add(sepal);
     return { bud, petals };
   }
-  const FLOWERS = ["Prevent", "Improve", "Optimise", "Keep track", "Best life"];
+  const FLOWERS = ["Calmer days", "More energy", "Steadier numbers", "Habits that last", "Your best life"];
   const BUD_SIZE = small ? 1.35 : 1.75;
   const flowers = FLOWERS.map((name, k) => {
     const x = (k - 2) * (small ? 0.78 : 1.35), drop = (small ? 1.5 : 1.7) + (k % 2 ? 0.6 : 0) + Math.abs(k - 2) * 0.12;
@@ -241,8 +270,8 @@ function start() {
     // each stem is a small braid: gold strands with a green one woven through
     const sfr = curve.computeFrenetFrames(140, false), sL = curve.getLength();
     const stem = [C.gold, C.stem, C.gold].map((col, j) => {
-      const c = strandCurve(curve, 140, sfr, (t) => ({ a: (j / 3) * TAU + t * sL * 4.2, r: 0.045 * (1 - 0.5 * t) }));
-      const m = new THREE.Mesh(new THREE.TubeGeometry(c, 140, j === 1 ? 0.012 : 0.014, 4, false), basic(col));
+      const c = strandCurve(curve, 140, sfr, (t) => ({ a: (j / 3) * TAU + t * sL * 4.2, r: 0.07 * (1 - 0.3 * t) }));
+      const m = new THREE.Mesh(new THREE.TubeGeometry(c, 140, j === 1 ? 0.018 : 0.02, 4, false), basic(col));
       scene.add(m); return m;
     });
     const { bud, petals } = makeBud();
@@ -347,12 +376,26 @@ function start() {
     });
 
     knots.forEach((k) => {
-      const near = ease(range(u, 2.9, 3.6)), pass = ease(range(sh, k.s + 0.02, k.s + 0.12));
-      k.m.visible = near > 0.001;
-      k.mat.opacity = near; k.mat.transparent = near < 0.999;
-      k.mat.color.copy(k.deep).lerp(k.soft, pass * 0.75);
-      k.m.scale.setScalar(1 - pass * 0.12);
-      k.m.rotation.y += dt * 0.05;
+      const near = ease(range(u, 2.9, 3.6)), pass = ease(range(sh, k.s + 0.0, k.s + 0.14));
+      k.g.visible = near > 0.001;
+      k.sm.uniforms.uO.value = near; k.sm.uniforms.uWarm.value = 1 - pass * 0.35;
+      // the knot loosens: it opens out, slows, and its light softens
+      k.tangle.scale.setScalar(1 + pass * 0.18);
+      k.tangle.rotation.y += dt * (0.12 + pass * 0.5); k.tangle.rotation.x += dt * 0.04;
+      k.darkMat.opacity = near * (1 - pass * 0.85);
+      k.fibMat.opacity = near * (0.9 - pass * 0.55);
+      k.core.material.opacity = k.core.userData.base * near * (0.75 + 0.25 * Math.sin(time * 1.4 + k.r) * (1 - pass)) * (1 - pass * 0.4);
+      k.core2.material.opacity = k.core2.userData.base * near * (1 - pass * 0.5);
+      // sparks drift down out of it, more of them once it has begun to loosen
+      const P = k.pts.geometry.attributes.position, A = k.pts.geometry.attributes.aA, fall = k.r * 1.8;
+      for (let i = 0; i < k.NP; i++) {
+        const sd = k.seed[i], t = (time * (0.1 + sd * 0.12) + sd * 7.3) % 1;
+        const live = sd < 0.12 + pass * 0.88 ? 1 : 0;
+        P.setXYZ(i, Math.sin(sd * 91.7) * k.r * 0.55 * (1 - t * 0.4) + Math.sin(time * 0.7 + sd * 20) * 0.04, -k.r * (0.6 + 0.25 * Math.abs(Math.sin(sd * 31.3))) - t * t * fall, Math.cos(sd * 53.1) * k.r * 0.4);
+        A.setX(i, live * (1 - t) * Math.min(1, t * 8));
+      }
+      P.needsUpdate = true; A.needsUpdate = true;
+      k.pts.material.uniforms.uO.value = near * (0.6 + pass * 0.4);
     });
 
     flowers.forEach((f, k) => {

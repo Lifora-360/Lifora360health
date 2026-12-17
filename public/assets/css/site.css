@@ -548,3 +548,11 @@ body.dark .jr-tag { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9); }
 .jr.still .jr-still { display: flex; flex-direction: column; gap: 2rem; align-items: center; width: min(94vw, 1200px); }
 .jr.still .jr-still img { width: 100%; height: auto; border-radius: 18px; background: #F0F8FF; }
 .jr.still .jr-still p { font-family: var(--display); font-size: var(--s-lead); max-width: 40ch; text-align: center; color: var(--teal); }
+/* Journey page: the logo menu sits at the bottom centre, out of the way of the line (Prakash, 2026-12-17) */
+body[data-page="how"] .dock-wrap { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
+body[data-page="how"] .dock-wrap.hidden { transform: translate(-50%, 120px); }
+body[data-page="how"] .jr .scroll-cue { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.jr-tag.below { font-size: clamp(0.85rem, 0.75rem + 0.3vw, 1rem); }
+@media (max-width: 640px) {
+  .jr-tag.below { white-space: normal; width: 5.2em; text-align: center; line-height: 1.2; font-size: 0.8rem; }
+}
