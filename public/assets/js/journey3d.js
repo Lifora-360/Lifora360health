@@ -179,12 +179,13 @@ function start() {
         return o4.y * d.y + o4.x * (1.0 - d.y); }
       float fbm(vec3 p){ float f = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ f += a * vnoise(p); p = p * 2.03 + 11.7; a *= 0.5; } return f; }`;
   const STARS = [
-    { c1: [0.72, 0.2, 0.02], c2: [1.0, 0.6, 0.14], c3: [1.0, 0.95, 0.78], glow: 0xffa83c },   // like our Sun
-    { c1: [0.42, 0.03, 0.02], c2: [0.92, 0.18, 0.08], c3: [1.0, 0.6, 0.4], glow: 0xff3a22 },   // a red star
-    { c1: [0.08, 0.22, 0.75], c2: [0.42, 0.68, 1.0], c3: [0.9, 0.96, 1.0], glow: 0x5c9cff }    // a blue star
+    { c1: [0.5, 0.12, 0.0], c2: [1.0, 0.52, 0.06], c3: [1.0, 0.9, 0.55], glow: 0xffa030 },   // like our Sun
+    { c1: [0.22, 0.01, 0.0], c2: [0.78, 0.08, 0.02], c3: [1.0, 0.42, 0.18], glow: 0xff2a10 },  // a red star
+    { c1: [0.02, 0.07, 0.42], c2: [0.16, 0.42, 1.0], c3: [0.82, 0.93, 1.0], glow: 0x3d7dff }  // a blue star
   ];
   const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
   const starVS = "varying vec3 vN, vV, vP; void main(){ vP = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }";
+  // the surface: plasma veined with bright filaments, small white-hot sparks, and a limb that burns brightest at the edge
   const surfMat = (st, r, seed) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: true,
     uniforms: { uO: { value: 1 }, uWarm: { value: 1 }, uT: { value: 0 }, uC1: { value: v3(st.c1) }, uC2: { value: v3(st.c2) }, uC3: { value: v3(st.c3) }, uR: { value: r }, uSeed: { value: seed } },
@@ -192,30 +193,43 @@ function start() {
     fragmentShader: `uniform float uO, uWarm, uT, uR, uSeed; uniform vec3 uC1, uC2, uC3; varying vec3 vN, vV, vP;
       ${noise}
       void main(){
-        vec3 p = normalize(vP) * 3.2 + uSeed;
-        float w = fbm(p + vec3(0.0, uT * 0.06, uT * 0.04));
-        float g = fbm(p * 3.1 + w * 1.6 - vec3(uT * 0.11, 0.0, uT * 0.07));      // fine granules riding on slow currents
-        float spots = smoothstep(0.62, 0.78, fbm(p * 0.8 + uSeed + uT * 0.01));  // a few darker patches
-        float heat = clamp(0.25 + g * 0.95 - spots * 0.35, 0.0, 1.0);
-        float mu = max(dot(normalize(vN), normalize(vV)), 0.0);
-        vec3 c = mix(uC1, uC2, smoothstep(0.1, 0.6, heat));
-        c = mix(c, uC3, smoothstep(0.55, 0.95, heat) * (0.4 + 0.6 * mu));
-        c *= 0.45 + 0.75 * pow(mu, 0.45);                                         // limb darkening
-        c += uC2 * pow(1.0 - mu, 3.0) * 0.6;                                     // a hot rim where it meets the corona
-        gl_FragColor = vec4(c * (0.85 + 0.25 * uWarm), uO);
+        vec3 p = normalize(vP) * 2.6 + uSeed;
+        float w = fbm(p + vec3(0.0, uT * 0.05, uT * 0.03));
+        float ridge = 1.0 - abs(2.0 * fbm(p * 2.3 + w * 1.9 - vec3(uT * 0.07, 0.0, uT * 0.05)) - 1.0);
+        float veins = pow(ridge, 5.0);                                             // the bright threads of plasma
+        float fine = 1.0 - abs(2.0 * fbm(p * 7.0 + w * 2.5 + uT * 0.1) - 1.0);
+        float gran = fbm(p * 5.5 + w);
+        float heat = 0.18 + 0.4 * gran + 0.75 * veins + 0.25 * pow(fine, 6.0);
+        float hs = pow(vnoise(p * 11.0 + vec3(0.0, uT * 0.25, 0.0)), 16.0) * 4.0; // little white-hot sparks
+        float mu = max(dot(normalize(vN), normalize(vV)), 0.0), rim = pow(1.0 - mu, 2.0);
+        vec3 c = mix(uC1, uC2, smoothstep(0.25, 0.7, heat));
+        c = mix(c, uC3, smoothstep(0.65, 1.1, heat));
+        c *= 0.8 + 0.3 * mu;
+        c += uC3 * (rim * 1.25 + hs) + uC2 * rim * 0.6;
+        gl_FragColor = vec4(c * (0.9 + 0.2 * uWarm), uO);
       }`
   });
+  // round the edge: a bright ring, a soft bloom, and wisps and loops of flame streaming out, always facing you
   const coronaMat = (st, seed) => new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide,
-    uniforms: { uO: { value: 1 }, uT: { value: 0 }, uC: { value: v3(st.c2) }, uSeed: { value: seed } },
-    vertexShader: starVS,
-    fragmentShader: `uniform float uO, uT, uSeed; uniform vec3 uC; varying vec3 vN, vV, vP;
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uO: { value: 1 }, uT: { value: 0 }, uC: { value: v3(st.c2) }, uH: { value: v3(st.c3) }, uSeed: { value: seed } },
+    vertexShader: "varying vec2 vU; void main(){ vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform float uO, uT, uSeed; uniform vec3 uC, uH; varying vec2 vU;
       ${noise}
       void main(){
-        float mu = abs(dot(normalize(vN), normalize(vV)));
-        float glow = pow(smoothstep(0.0, 1.0, mu), 2.4);
-        float flick = 0.75 + 0.5 * fbm(normalize(vP) * 4.0 + uSeed + vec3(uT * 0.15, -uT * 0.1, 0.0));
-        gl_FragColor = vec4(uC * glow * flick * 0.9 * uO, glow * uO);
+        float q = length(vU) * 1.75, a = atan(vU.y, vU.x);                       // q = 1 at the star's edge
+        if (q < 0.9) discard;
+        vec3 dir = vec3(cos(a), sin(a), 0.0);
+        float out_ = q - 1.0;
+        float ring = exp(-pow(out_ * 16.0, 2.0));
+        float bloom = exp(-max(out_, 0.0) * 5.0) * smoothstep(0.9, 1.0, q);
+        float n1 = fbm(dir * 5.0 + vec3(uSeed, uSeed, out_ * 2.2 - uT * 0.22));
+        float n2 = fbm(dir * 14.0 + vec3(-uSeed, uSeed, out_ * 4.0 - uT * 0.35));
+        float wisps = pow(smoothstep(0.35, 0.85, n1), 2.0) * (0.5 + n2) * exp(-max(out_, 0.0) * 2.6) * smoothstep(0.97, 1.02, q);
+        float streaks = pow(1.0 - abs(2.0 * n2 - 1.0), 8.0) * exp(-max(out_, 0.0) * 3.5) * smoothstep(0.98, 1.02, q);
+        vec3 c = uH * ring * 1.3 + uC * bloom * 0.55 + mix(uC, uH, 0.5) * (wisps * 1.3 + streaks * 0.8);
+        float al = clamp(ring + bloom * 0.5 + wisps + streaks, 0.0, 1.0);
+        gl_FragColor = vec4(c * uO, al * uO);
       }`
   });
   let knots_i = 0;
@@ -226,7 +240,7 @@ function start() {
     const st = STARS[knots_i % STARS.length], sSeed = knots_i * 7.31 + 2.0; knots_i++;
     const sm = surfMat(st, r, sSeed);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 96, 64), sm); ball.renderOrder = -2; g.add(ball);
-    const cm = coronaMat(st, sSeed); const corona = new THREE.Mesh(new THREE.SphereGeometry(r * 1.32, 64, 40), cm); g.add(corona);
+    const cm = coronaMat(st, sSeed); const corona = new THREE.Mesh(new THREE.PlaneGeometry(r * 3.5, r * 3.5), cm); g.add(corona);
     // the light inside
     const core = halo(st.glow, r * 4.2, light ? 0.3 : 0.55); g.add(core);
     const core2 = halo(0xd8402e, r * 0.1, 0);
@@ -256,7 +270,7 @@ function start() {
     pts.visible = false; g.add(pts);
     g.rotation.y = rnd() * TAU; tangle.rotation.set(rnd() * TAU, rnd() * TAU, 0); // each orb turned differently
     scene.add(g);
-    return { ...k, g, r, sm, cm, core, core2, tangle, darkMat, fibMat, pts, seed, NP };
+    return { ...k, g, r, sm, cm, corona, core, core2, tangle, darkMat, fibMat, pts, seed, NP };
   });
 
   /* ---------- at the end: five stems, each hanging a bud of warm amber glass, like the bud on our plant; they bloom ---------- */
@@ -472,6 +486,7 @@ function start() {
       const near = ease(range(u, 2.9, 3.6)), pass = ease(range(sh, k.s + 0.0, k.s + 0.14));
       k.g.visible = near > 0.001;
       k.sm.uniforms.uO.value = near; k.sm.uniforms.uWarm.value = 1 - pass * 0.35; k.sm.uniforms.uT.value = time; k.cm.uniforms.uT.value = time; k.cm.uniforms.uO.value = near;
+      k.corona.quaternion.copy(k.g.quaternion).invert().multiply(camera.quaternion); // always faces you
       k.g.rotation.y += dt * 0.03;
       // the knot loosens: it opens out, slows, and its light softens
       k.tangle.scale.setScalar(1 + pass * 0.18);
