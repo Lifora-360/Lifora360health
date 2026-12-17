@@ -8,20 +8,47 @@ var SCRIPT_VER = ((document.currentScript && document.currentScript.src || "").s
   var raf = window.requestAnimationFrame.bind(window);
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
-  /* ---------- glass menu bar: the logo alone; click it and the four pages open out around it ---------- */
+  /* ---------- logo menu: the logo alone; hover or tap it and the four pages fan out below it in a soft arc ---------- */
   var dockWrap = document.querySelector(".dock-wrap"), dock = dockWrap && dockWrap.querySelector(".dock");
+  var fanLinks = dockWrap ? [].slice.call(dockWrap.querySelectorAll(".fan a")) : [];
   var opening = document.querySelector(".opening");
+  var hoverAt = 0, leaveTimer = null;
   function setOpen(on) {
     if (!dockWrap) return;
     dockWrap.classList.toggle("open", on);
     dock.setAttribute("aria-expanded", on ? "true" : "false");
     dock.setAttribute("aria-label", on ? "Close the Lifora menu" : "Open the Lifora menu");
-    [].forEach.call(dockWrap.querySelectorAll(".bar a"), function (a) { a.tabIndex = on ? 0 : -1; });
+    fanLinks.forEach(function (a) { a.tabIndex = on ? 0 : -1; });
   }
   if (dockWrap) {
-    dock.addEventListener("click", function () { setOpen(!dockWrap.classList.contains("open")); });
+    var isOpen = function () { return dockWrap.classList.contains("open"); };
+    // a click right after the mouse opened it should not snap it shut again
+    dock.addEventListener("click", function () { if (isOpen() && Date.now() - hoverAt < 700) return; setOpen(!isOpen()); });
+    dockWrap.addEventListener("pointerenter", function (e) {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(leaveTimer);
+      if (!isOpen()) { hoverAt = Date.now(); setOpen(true); }
+    });
+    dockWrap.addEventListener("pointerleave", function (e) {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(function () { if (!dockWrap.contains(document.activeElement) || document.activeElement === dock) setOpen(false); }, 420);
+    });
     dockWrap.addEventListener("focusout", function (e) { if (!dockWrap.contains(e.relatedTarget)) setOpen(false); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dockWrap.classList.contains("open")) { setOpen(false); dock.focus(); } });
+    // keyboard: arrows walk along the arc, Home/End jump to its ends, Escape folds it back into the logo
+    dockWrap.addEventListener("keydown", function (e) {
+      var i = fanLinks.indexOf(document.activeElement);
+      if ((e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "ArrowUp") && (i > -1 || document.activeElement === dock)) {
+        e.preventDefault();
+        if (!isOpen()) setOpen(true);
+        var back = e.key === "ArrowLeft" || e.key === "ArrowUp";
+        var n = i < 0 ? (back ? fanLinks.length - 1 : 0) : (i + (back ? -1 : 1) + fanLinks.length) % fanLinks.length;
+        fanLinks[n].focus();
+      } else if ((e.key === "Home" || e.key === "End") && i > -1) {
+        e.preventDefault(); fanLinks[e.key === "Home" ? 0 : fanLinks.length - 1].focus();
+      }
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen()) { setOpen(false); dock.focus(); } });
     document.addEventListener("click", function (e) { if (!dockWrap.contains(e.target)) setOpen(false); });
     setOpen(false);
   }
