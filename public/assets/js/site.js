@@ -64,7 +64,10 @@ var SCRIPT_VER = ((document.currentScript && document.currentScript.src || "").s
   var toned = [].slice.call(document.querySelectorAll("[data-tone]")), curTone = null;
   var photos = [].slice.call(document.querySelectorAll(".photo.parallax"));
   // one solid colour for each page, never changing on scroll
-  var PAGE_BG = { home: "#000000", how: "#F0F8FF", about: "#FFF8E7", contact: "#F0FFF0", "404": "#F8F4FF", privacy: "#F8F8FF", terms: "#F8F8FF", refunds: "#F8F8FF", disclaimer: "#F8F8FF", grievance: "#F8F8FF" };
+  // Journey is black so its 3D line can glow; ?bg=alice shows it on Alice blue for comparison
+  var alice = document.body.getAttribute("data-page") === "how" && /[?&]bg=alice/.test(location.search);
+  if (alice) document.body.classList.add("alice");
+  var PAGE_BG = { home: "#000000", how: alice ? "#F0F8FF" : "#000000", about: "#FFF8E7", contact: "#F0FFF0", "404": "#F8F4FF", privacy: "#F8F8FF", terms: "#F8F8FF", refunds: "#F8F8FF", disclaimer: "#F8F8FF", grievance: "#F8F8FF" };
   var pageBg = PAGE_BG[document.body.getAttribute("data-page")];
   if (pageBg) { document.body.style.backgroundColor = pageBg; document.body.classList.toggle("dark", pageBg === "#000000"); }
   function toneAndDrift(vh) {
@@ -98,6 +101,21 @@ var SCRIPT_VER = ((document.currentScript && document.currentScript.src || "").s
       document.head.appendChild(sm);
       setTimeout(function () { if (!space.classList.contains("ready")) still(); }, 15000);
     } else still();
+  }
+
+  /* ---------- the journey page: the winding path in 3D, the camera following it down; the drawing otherwise ---------- */
+  var jr = document.querySelector(".jr");
+  if (jr) {
+    var jbot = /bot|crawl|spider|slurp|google-inspectiontool|lighthouse|headlesschrome|preview/i.test(navigator.userAgent || "") || navigator.webdriver;
+    var jgl = !reduce && !jbot && (function () { try { var c = document.createElement("canvas"), o = { failIfMajorPerformanceCaveat: true }; return !!(window.WebGLRenderingContext && (c.getContext("webgl2", o) || c.getContext("webgl", o))); } catch (e) { return false; } })();
+    var jstill = function () { if (jstill.done) return; jstill.done = true; jr.classList.remove("live"); jr.classList.add("still"); };
+    if (jgl || /[?&]gl=force/.test(location.search)) {
+      jr.classList.add("live");
+      window.__liforaJourneyFail = jstill;
+      var jm = document.createElement("script"); jm.type = "module"; jm.src = SCRIPT_BASE + "journey3d.js" + (SCRIPT_VER ? "?" + SCRIPT_VER : ""); jm.onerror = jstill;
+      document.head.appendChild(jm);
+      setTimeout(function () { if (!jr.classList.contains("ready")) jstill(); }, 15000);
+    } else jstill();
   }
 
   /* ---------- opening garden: line-drawn stems grow up from the ground ---------- */
