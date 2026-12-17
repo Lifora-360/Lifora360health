@@ -3,11 +3,66 @@
   <div class="wrap">
     <p class="label">Talk to us</p>
     <h1>Let's <em>begin.</em></h1>
-    <p class="lead">Tell us a little about you. A Lifora doctor will call to understand what you need, and explain how we can help.</p>
+    <p class="lead">Tell us a little about you and pick a time. A Lifora doctor will call to understand what you need, and explain how we can help.</p>
   </div>
 </section>
 
+<section class="book-sec" id="book" data-tone="paper" aria-labelledby="book-title">
+  <div class="wrap narrow">
+    <div class="book reveal" data-book data-sb="{{supabaseUrl}}" data-key="{{supabaseKey}}" data-turnstile="{{turnstileSiteKey}}">
+      <div class="book-head">
+        <p class="label">Book a first call</p>
+        <h2 id="book-title">Meet a <em>doctor.</em></h2>
+        <ol class="book-steps" aria-label="Steps">
+          <li data-step-dot="1" aria-current="step">You</li>
+          <li data-step-dot="2">Time</li>
+          <li data-step-dot="3">Done</li>
+        </ol>
+      </div>
+
+      <form class="book-step book-form" data-step="1" novalidate>
+        <div class="f-row">
+          <label class="f"><span>First name</span><input name="first_name" autocomplete="given-name" maxlength="60" required></label>
+          <label class="f"><span>Last name</span><input name="last_name" autocomplete="family-name" maxlength="60" required></label>
+        </div>
+        <label class="f"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+        <div class="f-row">
+          <label class="f"><span>WhatsApp number</span><input name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" maxlength="22" placeholder="+91 98765 43210" required></label>
+          <label class="f"><span>Country</span><input name="country" autocomplete="country-name" maxlength="60" required></label>
+        </div>
+        <fieldset class="f chips-f">
+          <legend>What would you like help with?</legend>
+          <div class="chips" data-help></div>
+        </fieldset>
+        <label class="hp" aria-hidden="true">Leave empty<input name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="f-note">We only ask what we need to call you. Your doctor asks about your health on the call. See our <a href="privacy.html">privacy policy</a>.</p>
+        <p class="f-err" role="alert" data-err="1"></p>
+        <button class="b-btn" type="submit">Choose a time</button>
+      </form>
+
+      <div class="book-step" data-step="2" hidden>
+        <div class="days" role="listbox" aria-label="Day" data-days></div>
+        <div class="times" data-times aria-live="polite"></div>
+        <p class="tz-note" data-tz></p>
+        <div data-ts></div>
+        <p class="f-err" role="alert" data-err="2"></p>
+        <div class="b-bar">
+          <button class="b-back" type="button" data-back>Back</button>
+          <button class="b-btn" type="button" data-confirm disabled>Pick a time</button>
+        </div>
+      </div>
+
+      <div class="book-step book-done" data-step="3" hidden tabindex="-1">
+        <svg class="done-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M20 33l8 8 16-18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3 data-done-title>Your booking with the doctor is done.</h3>
+        <p class="done-when" data-done-when></p>
+        <p class="done-how" data-done-how></p>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="screen" data-tone="paper" style="padding-top:0">
+  <div class="wrap narrow"><p class="label reveal or-label">Or reach us directly</p></div>
   <div class="wrap reach">
     <a class="wa reveal" href="{{wa}}" target="_blank" rel="noopener"><span class="label">WhatsApp</span><span class="big">{{whatsappDisplay}}</span><small>Tap to start a chat</small></a>
     <a class="mail reveal" href="mailto:{{email}}"><span class="label">Email</span><span class="big">{{email}}</span><small>Write to us any time</small></a>
@@ -36,3 +91,5 @@
     </div>
   </div>
 </section>
+<link rel="stylesheet" href="assets/css/booking.css?v={{bookingVersion}}">
+<script src="assets/js/booking.js?v={{bookingVersion}}" defer></script>

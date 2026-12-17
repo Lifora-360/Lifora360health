@@ -6,6 +6,7 @@ const site = JSON.parse(fs.readFileSync(path.join(root, "src/site.json"), "utf8"
 const VERSION = (() => {
   const h = require("crypto").createHash("sha1"), dir = path.join(root, "public/assets");
   h.update(fs.readFileSync(path.join(dir, "css/site.css")));
+  if (fs.existsSync(path.join(dir, "css/booking.css"))) h.update(fs.readFileSync(path.join(dir, "css/booking.css")));
   fs.readdirSync(path.join(dir, "js")).filter((n) => n.endsWith(".js")).sort().forEach((n) => h.update(fs.readFileSync(path.join(dir, "js", n))));
   return h.digest("hex").slice(0, 8);
 })();
@@ -88,7 +89,7 @@ for (const f of fs.readdirSync(pagesDir).filter((f) => f.endsWith(".html"))) {
   html = html
     .replace(/\{\{cur:(\w+)\}\}/g, (_, p) => (p === meta.page ? 'aria-current="page"' : ""))
     .replace(/\{\{icon:(\w+)\}\}/g, (_, n) => icons[n] || "")
-    .replace(/\{\{(\w+)\}\}/g, (_, k) => ({ title: meta.title, description: meta.description, page: meta.page, path: urlPath, dockState: meta.page === "home" ? " hidden" : "", wa, config, schema, robots: info.noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1", year: new Date().getFullYear(), ...siteShown })[k] ?? `{{${k}}}`);
+    .replace(/\{\{(\w+)\}\}/g, (_, k) => ({ title: meta.title, description: meta.description, page: meta.page, path: urlPath, dockState: meta.page === "home" ? " hidden" : "", bookingVersion: VERSION, wa, config, schema, robots: info.noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1", year: new Date().getFullYear(), ...siteShown })[k] ?? `{{${k}}}`);
   // the 404 page is served from any URL, so its links must start at the site root
   if (f === "404.html") html = html.replace(/(href|src)="(assets\/|[a-z-]+\.html)/g, '$1="/$2');
   // a fingerprint of the site's own CSS and scripts, so a returning browser never mixes an old stylesheet with new pages

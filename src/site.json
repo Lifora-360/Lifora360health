@@ -7,6 +7,10 @@
   "whatsappText": "Hi Lifora, I'd like to know more.",
   "email": "contact@lifora360health.com",
   "web3formsKey": "",
+  "_booking_note": "First-call booking on the Contact page: Studio's Supabase project (public key only) and the Cloudflare Turnstile site key (empty = spam check off).",
+  "supabaseUrl": "https://xjqcurdcgxejhqixfdwz.supabase.co",
+  "supabaseKey": "sb_publishable_42TU_PW4sXbjIHN7x-S2aA_XzIX2Izr",
+  "turnstileSiteKey": "",
   "_legal_note": "Facts shown on the legal pages (privacy, terms, refunds, grievance). Anything in [square brackets] is a placeholder: it shows highlighted on the page and the build prints a warning.",
   "legalName": "Lifora 360 Health Private Limited",
   "entityType": "Private limited company",
@@ -17,5 +21,5 @@
   "grievancePhone": "+91 97887 73639",
   "privacyEmail": "support@lifora360health.com",
   "courtsCity": "Madurai, Tamil Nadu",
-  "legalUpdated": "12 December 2026"
+  "legalUpdated": "17 December 2026"
 }
