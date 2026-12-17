@@ -1,5 +1,6 @@
 /* First-call booking on the Contact page.
-   Step 1: a short form. Step 2: pick a doctor (or whoever is free first), a day and a time, shown in the visitor's own time zone.
+   Step 1: a short form. Step 2: pick a day and a time, shown in the visitor's own time zone. The first free doctor takes the call
+   (doctor names are not shown to visitors, as Prakash asked).
    Free times come from Studio's database (booking_slots); the booking itself goes to the Edge Function "book-call",
    which checks for spam, locks the slot and sends the confirmation emails. */
 (function () {
@@ -98,19 +99,8 @@
   });
 
   /* ---------- step 2: doctor, day, time ---------- */
-  var docsBox = $("[data-docs]"), daysBox = $("[data-days]"), timesBox = $("[data-times]"), confirmBtn = $("[data-confirm]");
+  var daysBox = $("[data-days]"), timesBox = $("[data-times]"), confirmBtn = $("[data-confirm]");
   $("[data-tz]").textContent = "Times are in your time zone: " + tzName() + ".";
-
-  function renderDocs() {
-    docsBox.textContent = "";
-    var list = [{ id: "any", name: "Whoever is free first" }].concat((state.info && state.info.doctors) || []);
-    list.forEach(function (d) {
-      var b = el("button", "doc", d.name);
-      b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(d.id === state.doctor));
-      b.addEventListener("click", function () { if (state.doctor === d.id) return; state.doctor = d.id; renderDocs(); loadTimes(); });
-      docsBox.appendChild(b);
-    });
-  }
 
   function skeleton() {
     daysBox.textContent = ""; timesBox.textContent = "";
@@ -126,7 +116,7 @@
     var infoP = state.info ? Promise.resolve(state.info) : rpc("booking_info");
     Promise.all([infoP, rpc("booking_slots", { p_doctor: state.doctor })]).then(function (r) {
       if (seq !== loadSeq) return;
-      if (!state.info) { state.info = r[0]; renderDocs(); }
+      if (!state.info) state.info = r[0];
       state.slots = (r[1] || []).map(function (s) { return { at: new Date(s.starts_at), iso: s.starts_at }; });
       var keys = {}; state.slots.forEach(function (s) { keys[dayKey(s.at)] = 1; });
       if (!state.day || !keys[state.day]) state.day = state.slots.length ? dayKey(state.slots[0].at) : null;
@@ -160,7 +150,7 @@
   function renderTimes() {
     timesBox.textContent = "";
     if (!state.slots.length) {
-      timesBox.appendChild(el("p", "t-empty", state.doctor === "any" ? "No free times in the next two weeks. Please message us on WhatsApp and we'll find one." : "No free times with this doctor soon. Try \u201cWhoever is free first\u201d, or message us on WhatsApp."));
+      timesBox.appendChild(el("p", "t-empty", "No free times in the next two weeks. Please message us on WhatsApp and we'll find one."));
       return;
     }
     var groups = [["Morning", 0, 12], ["Afternoon", 12, 17], ["Evening", 17, 24]];
@@ -227,7 +217,6 @@
           return;
         }
         var d = res.d, at = new Date(d.starts_at || state.slot.iso);
-        $("[data-done-title]").textContent = d.doctor ? "You're booked with " + d.doctor + "." : "You're booked.";
         $("[data-done-when]").textContent = longWhen(at);
         $("[data-done-how]").textContent = (MODE[d.call_mode] || MODE.whatsapp) + (d.emailed ? " We've emailed the details to " + state.details.email + "." : " We'll confirm on WhatsApp.");
         go(3);
